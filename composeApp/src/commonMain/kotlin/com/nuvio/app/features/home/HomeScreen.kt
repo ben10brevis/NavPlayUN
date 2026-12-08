@@ -1052,15 +1052,42 @@ fun HomeScreen(
             Modifier
         }
 
+        val ottExperience = com.nuvio.app.core.ui.ott.LocalOttExperience.current
+        val ottTokens = com.nuvio.app.core.ui.ott.LocalOttThemeTokens.current
+        var selectedOttCategory by remember(ottExperience) { mutableStateOf("ALL") }
+        val filteredHeroItems = remember(effectiveHeroItems, selectedOttCategory, ottExperience) {
+            if (ottExperience == com.nuvio.app.core.ui.ott.NavPlayOttExperience.NAVPLAY || selectedOttCategory == "ALL") {
+                effectiveHeroItems
+            } else {
+                val filtered = effectiveHeroItems.filter { item ->
+                    when (selectedOttCategory) {
+                        "MOVIES" -> item.type.equals("movie", ignoreCase = true)
+                        "SERIES" -> item.type.equals("series", ignoreCase = true) || item.type.equals("tv", ignoreCase = true)
+                        else -> true
+                    }
+                }
+                filtered.ifEmpty { effectiveHeroItems }
+            }
+        }
+
         NuvioScreen(
             modifier = Modifier.fillMaxSize().then(heroStretchModifier),
             horizontalPadding = 0.dp,
             topPadding = if (showHeroSlot) 0.dp else null,
             listState = homeListState,
         ) {
+            if (ottTokens.showTopCategoryBar) {
+                item(key = "ott_top_category_bar", contentType = "ott_header") {
+                    OttHomeTopHeaderBar(
+                        tokens = ottTokens,
+                        selectedCategory = selectedOttCategory,
+                        onSelectCategory = { selectedOttCategory = it },
+                    )
+                }
+            }
             if (showHeroSlot) {
                 item(key = "home_hero", contentType = "hero") {
-                    val homeHeroState = rememberHomeHeroState(effectiveHeroItems)
+                    val homeHeroState = rememberHomeHeroState(filteredHeroItems)
                     Crossfade(
                         targetState = showHeroSkeleton,
                         modifier = Modifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
@@ -1240,18 +1267,25 @@ fun HomeScreen(
                     }
 
                     regionalContent?.sections.orEmpty().forEach { regionalSection ->
-                        item(key = regionalSection.key, contentType = "catalog") {
-                            HomeCatalogRowSection(
-                                section = regionalSection,
-                                entries = regionalSection.items.take(HOME_CATALOG_PREVIEW_LIMIT),
-                                modifier = Modifier.padding(bottom = sectionBottomPadding),
-                                sectionPadding = homeSectionPadding,
-                                onViewAllClick = null,
-                                watchedKeys = watchedUiState.watchedKeys,
-                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                onPosterClick = onPosterClick,
-                                onPosterLongClick = onPosterLongClick,
-                            )
+                        val categoryFilteredRegional = when (selectedOttCategory) {
+                            "MOVIES" -> regionalSection.items.filter { it.type.equals("movie", ignoreCase = true) }
+                            "SERIES" -> regionalSection.items.filter { it.type.equals("series", ignoreCase = true) || it.type.equals("tv", ignoreCase = true) }
+                            else -> regionalSection.items
+                        }
+                        if (categoryFilteredRegional.isNotEmpty()) {
+                            item(key = regionalSection.key, contentType = "catalog") {
+                                HomeCatalogRowSection(
+                                    section = regionalSection,
+                                    entries = categoryFilteredRegional.take(HOME_CATALOG_PREVIEW_LIMIT),
+                                    modifier = Modifier.padding(bottom = sectionBottomPadding),
+                                    sectionPadding = homeSectionPadding,
+                                    onViewAllClick = null,
+                                    watchedKeys = watchedUiState.watchedKeys,
+                                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                    onPosterClick = onPosterClick,
+                                    onPosterLongClick = onPosterLongClick,
+                                )
+                            }
                         }
                     }
 
@@ -1273,28 +1307,35 @@ fun HomeScreen(
                         } else {
                             val section = sectionsMap[settingsItem.key]
                             if (section != null && section.items.isNotEmpty()) {
-                                item(key = keyedSettingsItem.lazyKey, contentType = "catalog") {
-                                    val orderedEntries = remember(section.items, appearance.contentRegion) {
-                                        HomeRegionalTmdbService.prioritizeAddonItemsForRegion(
-                                            items = section.items,
-                                            region = appearance.contentRegion,
-                                        ).take(HOME_CATALOG_PREVIEW_LIMIT)
+                                val categoryFilteredItems = when (selectedOttCategory) {
+                                    "MOVIES" -> section.items.filter { it.type.equals("movie", ignoreCase = true) }
+                                    "SERIES" -> section.items.filter { it.type.equals("series", ignoreCase = true) || it.type.equals("tv", ignoreCase = true) }
+                                    else -> section.items
+                                }
+                                if (categoryFilteredItems.isNotEmpty()) {
+                                    item(key = keyedSettingsItem.lazyKey, contentType = "catalog") {
+                                        val orderedEntries = remember(categoryFilteredItems, appearance.contentRegion) {
+                                            HomeRegionalTmdbService.prioritizeAddonItemsForRegion(
+                                                items = categoryFilteredItems,
+                                                region = appearance.contentRegion,
+                                            ).take(HOME_CATALOG_PREVIEW_LIMIT)
+                                        }
+                                        HomeCatalogRowSection(
+                                            section = section,
+                                            entries = orderedEntries,
+                                            modifier = Modifier.padding(bottom = sectionBottomPadding),
+                                            sectionPadding = homeSectionPadding,
+                                            onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
+                                                onCatalogClick?.let { { it(section) } }
+                                            } else {
+                                                null
+                                            },
+                                            watchedKeys = watchedUiState.watchedKeys,
+                                            fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                            onPosterClick = onPosterClick,
+                                            onPosterLongClick = onPosterLongClick,
+                                        )
                                     }
-                                    HomeCatalogRowSection(
-                                        section = section,
-                                        entries = orderedEntries,
-                                        modifier = Modifier.padding(bottom = sectionBottomPadding),
-                                        sectionPadding = homeSectionPadding,
-                                        onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
-                                            onCatalogClick?.let { { it(section) } }
-                                        } else {
-                                            null
-                                        },
-                                        watchedKeys = watchedUiState.watchedKeys,
-                                        fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                        onPosterClick = onPosterClick,
-                                        onPosterLongClick = onPosterLongClick,
-                                    )
                                 }
                             }
                         }

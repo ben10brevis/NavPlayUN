@@ -129,6 +129,7 @@ private fun settingsPageTitles(): Map<SettingsPage, String> {
     for (page in SettingsPage.entries) {
         titles[page] = stringResource(page.titleRes)
     }
+    titles[SettingsPage.Themes] = "Themes"
     return titles
 }
 
@@ -683,6 +684,9 @@ private fun MobileSettingsScreen(
                 SettingsPage.Streams -> streamsSettingsContent(
                     isTablet = false,
                 )
+                SettingsPage.Themes -> themesSettingsContent(
+                    isTablet = false,
+                )
                 SettingsPage.Appearance -> appearanceSettingsContent(
                     isTablet = false,
                     selectedTheme = selectedTheme,
@@ -1099,6 +1103,9 @@ private fun TabletSettingsScreen(
                         onPageChange = ::openInlinePage,
                     )
                     SettingsPage.Streams -> streamsSettingsContent(
+                        isTablet = true,
+                    )
+                    SettingsPage.Themes -> themesSettingsContent(
                         isTablet = true,
                     )
                     SettingsPage.Appearance -> appearanceSettingsContent(

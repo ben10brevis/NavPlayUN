@@ -1,6 +1,7 @@
 package com.nuvio.app.core.ui.appearance
 
 import androidx.compose.ui.graphics.Color
+import com.nuvio.app.core.ui.ott.NavPlayOttExperience
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -179,6 +180,7 @@ enum class NavPlayContentRegion(
 data class AppearanceSettings(
     // Theme
     val themeMode: NavPlayThemeMode = NavPlayThemeMode.AMOLED_BLACK,
+    val ottExperience: NavPlayOttExperience = NavPlayOttExperience.NAVPLAY,
 
     // Accent color
     val accentPreset: NavPlayAccentPreset = NavPlayAccentPreset.ELECTRIC_VIOLET,

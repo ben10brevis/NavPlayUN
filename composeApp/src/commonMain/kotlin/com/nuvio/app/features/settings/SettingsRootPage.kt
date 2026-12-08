@@ -53,6 +53,15 @@ internal fun LazyListScope.settingsRootContent(
                         }
                     }
                     SettingsCategory.Look -> {
+                        val activeExperience = com.nuvio.app.core.ui.ott.LocalOttExperience.current
+                        SettingsNavigationRow(
+                            title = "Themes",
+                            description = "Customize your NavPlay experience • ${activeExperience.displayName}",
+                            icon = SettingsPage.Themes.icon,
+                            isTablet = isTablet,
+                            onClick = { onPageClick(SettingsPage.Themes) },
+                        )
+                        SettingsGroupDivider(isTablet = isTablet)
                         SettingsPageRow(
                             page = SettingsPage.Appearance,
                             description = Res.string.settings_appearance_description,

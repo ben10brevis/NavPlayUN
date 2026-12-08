@@ -140,6 +140,13 @@ fun NuvioNavigationBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         // The floating pill
+        val ottExperience = com.nuvio.app.core.ui.ott.LocalOttExperience.current
+        val ottTokens = com.nuvio.app.core.ui.ott.LocalOttThemeTokens.current
+        val pillBaseColor = if (ottExperience != com.nuvio.app.core.ui.ott.NavPlayOttExperience.NAVPLAY) {
+            ottTokens.surfaceNav
+        } else {
+            Color(0xFF1C1C1E)
+        }
         val pillModifier = Modifier
             .padding(horizontal = horizontalPadding)
             .fillMaxWidth()
@@ -153,7 +160,7 @@ fun NuvioNavigationBar(
                     Modifier
                 },
             )
-            .background(Color(0xFF1C1C1E).copy(alpha = if (hazeState != null) 0.55f else 0.82f))
+            .background(pillBaseColor.copy(alpha = if (hazeState != null) 0.68f else 0.90f))
 
         Box(modifier = pillModifier) {
             Row(

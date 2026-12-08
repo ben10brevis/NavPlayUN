@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.appearance.AppearanceSettings
 import com.nuvio.app.core.ui.appearance.LocalAppearanceSettings
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.ott.NavPlayOttExperience
+import com.nuvio.app.core.ui.ott.OttThemeTokens
 import dev.chrisbanes.haze.HazeState
 
 @Immutable
@@ -52,13 +54,21 @@ fun rememberNavPlayGlassStyle(
     appearance: AppearanceSettings = LocalAppearanceSettings.current,
     isDark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
 ): GlassStyle {
-    val primaryAccent = MaterialTheme.nuvio.colors.accent
-    val secondaryAccent = MaterialTheme.nuvio.colors.accentStrong
-    return remember(appearance, isDark, primaryAccent, secondaryAccent) {
+    val isCustomOtt = appearance.ottExperience != NavPlayOttExperience.NAVPLAY
+    val ottTokens = remember(appearance.ottExperience) {
+        OttThemeTokens.forExperience(appearance.ottExperience)
+    }
+    val primaryAccent = if (isCustomOtt) ottTokens.accent else MaterialTheme.nuvio.colors.accent
+    val secondaryAccent = if (isCustomOtt) ottTokens.accentSecondary else MaterialTheme.nuvio.colors.accentStrong
+    return remember(appearance, isDark, primaryAccent, secondaryAccent, isCustomOtt, ottTokens) {
         val effectiveGlass = appearance.glassEnabled && !appearance.reduceTransparency
         // Cap backdrop blur to <= 16.dp so mobile GPUs stay cool and smooth at 60-120fps
         val blur = if (effectiveGlass) (4f + 12f * appearance.glassBlurStrength).dp else 0.dp
-        val baseTint = if (isDark) Color(0xFF0C0F1A) else Color(0xFFFDFEFF)
+        val baseTint = when {
+            isCustomOtt -> ottTokens.surfaceElevated
+            isDark -> Color(0xFF0C0F1A)
+            else -> Color(0xFFFDFEFF)
+        }
         val tintAlpha = if (appearance.reduceTransparency) {
             0.96f
         } else if (!appearance.glassEnabled) {
@@ -90,7 +100,7 @@ fun rememberNavPlayGlassStyle(
                 alpha = ((if (isDark) 0.07f else 0.22f) * appearance.glassBorderIntensity).coerceIn(0f, 0.28f),
             ),
             specularLighting = appearance.glassBorderIntensity > 0.1f,
-            cornerRadius = appearance.glassCornerRadiusDp.dp,
+            cornerRadius = if (isCustomOtt) ottTokens.cardCornerRadius.coerceAtLeast(10.dp) else appearance.glassCornerRadiusDp.dp,
             shadowElevation = 0.dp,
             transparency = 1f - tintAlpha,
             subtleNoiseTexture = appearance.subtleNoiseEnabled,

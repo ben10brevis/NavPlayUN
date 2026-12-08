@@ -403,36 +403,62 @@ fun NuvioTheme(
     appearance: AppearanceSettings = AppearanceSettings.Default,
     content: @Composable () -> Unit,
 ) {
-    val isDark = when (appearance.themeMode) {
-        NavPlayThemeMode.SYSTEM -> darkTheme
-        NavPlayThemeMode.LIGHT -> false
-        NavPlayThemeMode.DARK, NavPlayThemeMode.AMOLED_BLACK -> true
+    val ottExperience = appearance.ottExperience
+    val isCustomOtt = ottExperience != com.nuvio.app.core.ui.ott.NavPlayOttExperience.NAVPLAY
+    val ottTokens = remember(ottExperience) {
+        com.nuvio.app.core.ui.ott.OttThemeTokens.forExperience(ottExperience)
     }
-    val useAmoled = amoled || (isDark && appearance.themeMode == NavPlayThemeMode.AMOLED_BLACK)
-    val dynamicScheme = if (appearance.useDynamicColor && PlatformAppearanceSupport.supportsDynamicColor) {
+    val isDark = if (isCustomOtt) {
+        true
+    } else {
+        when (appearance.themeMode) {
+            NavPlayThemeMode.SYSTEM -> darkTheme
+            NavPlayThemeMode.LIGHT -> false
+            NavPlayThemeMode.DARK, NavPlayThemeMode.AMOLED_BLACK -> true
+        }
+    }
+    val useAmoled = !isCustomOtt && (amoled || (isDark && appearance.themeMode == NavPlayThemeMode.AMOLED_BLACK))
+    val dynamicScheme = if (!isCustomOtt && appearance.useDynamicColor && PlatformAppearanceSupport.supportsDynamicColor) {
         PlatformAppearanceSupport.dynamicColorScheme(isDark)
     } else {
         null
     }
 
-    val palette = remember(appTheme, customThemeColors, appearance, isDark, dynamicScheme) {
-        val primary = dynamicScheme?.primary ?: appearance.resolvedPrimaryAccentColor()
-        val secondary = dynamicScheme?.secondary ?: appearance.resolvedSecondaryAccentColor()
+    val palette = remember(appTheme, customThemeColors, appearance, isDark, dynamicScheme, isCustomOtt, ottTokens) {
+        val primary = when {
+            isCustomOtt -> ottTokens.accent
+            dynamicScheme != null -> dynamicScheme.primary
+            else -> appearance.resolvedPrimaryAccentColor()
+        }
+        val secondary = when {
+            isCustomOtt -> ottTokens.accentSecondary
+            dynamicScheme != null -> dynamicScheme.secondary
+            else -> appearance.resolvedSecondaryAccentColor()
+        }
         val bg = when {
+            isCustomOtt -> ottTokens.background
             !isDark -> Color(0xFFF4F6FB)
             useAmoled -> Color.Black
             else -> Color(0xFF08090E)
         }
-        val elevated = if (isDark) Color(0xFF10121C) else Color(0xFFFFFFFF)
-        val card = if (isDark) Color(0xFF161926) else Color(0xFFE9EEF7)
+        val elevated = when {
+            isCustomOtt -> ottTokens.surfaceElevated
+            isDark -> Color(0xFF10121C)
+            else -> Color(0xFFFFFFFF)
+        }
+        val card = when {
+            isCustomOtt -> ottTokens.surfaceCard
+            isDark -> Color(0xFF161926)
+            else -> Color(0xFFE9EEF7)
+        }
         ThemeColorPalette(
             secondary = primary,
             secondaryVariant = secondary,
             accentGradient = listOf(primary, secondary),
             nativeAccentHex = appearance.customAccentHex,
-            onSecondary = contentColorFor(primary),
+            onSecondary = if (isCustomOtt) ottTokens.onAccent else contentColorFor(primary),
             onSecondaryVariant = contentColorFor(secondary),
-            focusRing = secondary,
+            focusRing = if (isCustomOtt) ottTokens.focusRing else secondary,
             focusBackground = primary.copy(alpha = 0.22f),
             background = bg,
             backgroundElevated = elevated,
@@ -497,6 +523,8 @@ fun NuvioTheme(
         LocalAppearanceSettings provides appearance,
         LocalAnimationTokens provides animationTokens,
         LocalGlassStyle provides glassStyle,
+        com.nuvio.app.core.ui.ott.LocalOttExperience provides ottExperience,
+        com.nuvio.app.core.ui.ott.LocalOttThemeTokens provides ottTokens,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
