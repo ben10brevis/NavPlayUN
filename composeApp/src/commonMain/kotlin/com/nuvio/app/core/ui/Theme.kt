@@ -426,12 +426,12 @@ fun NuvioTheme(
 
     val palette = remember(appTheme, customThemeColors, appearance, isDark, dynamicScheme, isCustomOtt, ottTokens) {
         val primary = when {
-            isCustomOtt -> ottTokens.accent
+            isCustomOtt && !appearance.allowAccentOverrideInOtt -> ottTokens.accent
             dynamicScheme != null -> dynamicScheme.primary
             else -> appearance.resolvedPrimaryAccentColor()
         }
         val secondary = when {
-            isCustomOtt -> ottTokens.accentSecondary
+            isCustomOtt && !appearance.allowAccentOverrideInOtt -> ottTokens.accentSecondary
             dynamicScheme != null -> dynamicScheme.secondary
             else -> appearance.resolvedSecondaryAccentColor()
         }
@@ -465,7 +465,9 @@ fun NuvioTheme(
             backgroundCard = card,
         )
     }
-    val colorScheme = buildColorScheme(palette, isDark = isDark, amoled = useAmoled, dynamicScheme = dynamicScheme)
+    val colorScheme = remember(palette, isDark, useAmoled, dynamicScheme) {
+        buildColorScheme(palette, isDark = isDark, amoled = useAmoled, dynamicScheme = dynamicScheme)
+    }
     val tokens = remember(palette, useAmoled, colorScheme, isDark) {
         val baseTokens = defaultNuvioThemeTokens(palette, amoled = useAmoled, colorScheme = colorScheme)
         if (isDark) {
@@ -510,11 +512,14 @@ fun NuvioTheme(
     val glassStyle = rememberNavPlayGlassStyle(appearance = appearance, isDark = isDark)
 
     val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(
-            density = density.density,
+    val scaledDensity = remember(density.density, appearance.textScale, appearance.uiDensityScale) {
+        Density(
+            density = density.density * appearance.uiDensityScale,
             fontScale = appearance.textScale,
-        ),
+        )
+    }
+    CompositionLocalProvider(
+        LocalDensity provides scaledDensity,
         LocalNuvioThemeTokens provides tokens,
         LocalNuvioTypeScale provides typeScale,
         LocalRippleConfiguration provides NuvioRippleConfiguration,

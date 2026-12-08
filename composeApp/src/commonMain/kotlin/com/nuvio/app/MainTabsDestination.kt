@@ -87,50 +87,69 @@ internal fun MainTabsDestination(
         val effectiveNavBarStyle = when {
             appearance.navBarAppearance == NavPlayNavBarAppearance.CLASSIC_DOCK -> NavBarStyle.CLASSIC
             appearance.navBarAppearance == NavPlayNavBarAppearance.COMPACT_PILL || !appearance.showNavBarLabels -> NavBarStyle.COMPACT
-            navBarStyleSetting == NavBarStyle.CLASSIC -> NavBarStyle.EXPANDED
             else -> navBarStyleSetting
         }
-        val floatingNavigationItems = listOf(
-            FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Home,
-                onClick = { onTabSelected(AppScreenTab.Home) },
-                icon = Icons.Filled.Home,
-                label = stringResource(Res.string.compose_nav_home),
-            ),
-            FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Search,
-                onClick = { onTabSelected(AppScreenTab.Search) },
-                drawable = Res.drawable.sidebar_search,
-                label = stringResource(Res.string.compose_nav_search),
-            ),
-            FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Downloads,
-                onClick = { onTabSelected(AppScreenTab.Downloads) },
-                icon = Icons.Rounded.Download,
-                label = "Downloads",
-            ),
-            FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Library,
-                onClick = { onTabSelected(AppScreenTab.Library) },
-                drawable = Res.drawable.sidebar_library,
-                label = stringResource(Res.string.compose_nav_library),
-            ),
-            FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Settings,
-                onClick = { onTabSelected(AppScreenTab.Settings) },
-                label = stringResource(Res.string.compose_nav_profile),
-                content = { onClick ->
-                    ProfileSwitcherTab(
-                        selected = selectedTab == AppScreenTab.Settings,
-                        onClick = onClick,
-                        onProfileSelected = onProfileSelected,
-                        onAddProfileRequested = onAddProfileRequested,
-                        hazeState = navBarHazeState,
-                        popupBelowAnchor = isTabletLayout,
-                    )
-                },
-            ),
-        )
+        val homeLabel = stringResource(Res.string.compose_nav_home)
+        val searchLabel = stringResource(Res.string.compose_nav_search)
+        val libraryLabel = stringResource(Res.string.compose_nav_library)
+        val profileLabel = stringResource(Res.string.compose_nav_profile)
+        val floatingNavigationItems = buildList {
+            add(
+                FloatingNavigationItem(
+                    selected = selectedTab == AppScreenTab.Home,
+                    onClick = { onTabSelected(AppScreenTab.Home) },
+                    icon = Icons.Filled.Home,
+                    label = homeLabel,
+                ),
+            )
+            if (appearance.navBarShowSearchTab) {
+                add(
+                    FloatingNavigationItem(
+                        selected = selectedTab == AppScreenTab.Search,
+                        onClick = { onTabSelected(AppScreenTab.Search) },
+                        drawable = Res.drawable.sidebar_search,
+                        label = searchLabel,
+                    ),
+                )
+            }
+            if (appearance.navBarShowDownloadsTab) {
+                add(
+                    FloatingNavigationItem(
+                        selected = selectedTab == AppScreenTab.Downloads,
+                        onClick = { onTabSelected(AppScreenTab.Downloads) },
+                        icon = Icons.Rounded.Download,
+                        label = "Downloads",
+                    ),
+                )
+            }
+            if (appearance.navBarShowLibraryTab) {
+                add(
+                    FloatingNavigationItem(
+                        selected = selectedTab == AppScreenTab.Library,
+                        onClick = { onTabSelected(AppScreenTab.Library) },
+                        drawable = Res.drawable.sidebar_library,
+                        label = libraryLabel,
+                    ),
+                )
+            }
+            add(
+                FloatingNavigationItem(
+                    selected = selectedTab == AppScreenTab.Settings,
+                    onClick = { onTabSelected(AppScreenTab.Settings) },
+                    label = profileLabel,
+                    content = { onClick ->
+                        ProfileSwitcherTab(
+                            selected = selectedTab == AppScreenTab.Settings,
+                            onClick = onClick,
+                            onProfileSelected = onProfileSelected,
+                            onAddProfileRequested = onAddProfileRequested,
+                            hazeState = navBarHazeState,
+                            popupBelowAnchor = isTabletLayout,
+                        )
+                    },
+                ),
+            )
+        }
 
         Scaffold(
             modifier = Modifier
@@ -147,24 +166,30 @@ internal fun MainTabsDestination(
                             icon = Icons.Filled.Home,
                             contentDescription = stringResource(Res.string.compose_nav_home),
                         )
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Search,
-                            onClick = { onTabSelected(AppScreenTab.Search) },
-                            icon = Res.drawable.sidebar_search,
-                            contentDescription = stringResource(Res.string.compose_nav_search),
-                        )
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Downloads,
-                            onClick = { onTabSelected(AppScreenTab.Downloads) },
-                            icon = Icons.Rounded.Download,
-                            contentDescription = "Downloads",
-                        )
-                        NavItem(
-                            selected = selectedTab == AppScreenTab.Library,
-                            onClick = { onTabSelected(AppScreenTab.Library) },
-                            icon = Res.drawable.sidebar_library,
-                            contentDescription = stringResource(Res.string.compose_nav_library),
-                        )
+                        if (appearance.navBarShowSearchTab) {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Search,
+                                onClick = { onTabSelected(AppScreenTab.Search) },
+                                icon = Res.drawable.sidebar_search,
+                                contentDescription = stringResource(Res.string.compose_nav_search),
+                            )
+                        }
+                        if (appearance.navBarShowDownloadsTab) {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Downloads,
+                                onClick = { onTabSelected(AppScreenTab.Downloads) },
+                                icon = Icons.Rounded.Download,
+                                contentDescription = "Downloads",
+                            )
+                        }
+                        if (appearance.navBarShowLibraryTab) {
+                            NavItem(
+                                selected = selectedTab == AppScreenTab.Library,
+                                onClick = { onTabSelected(AppScreenTab.Library) },
+                                icon = Res.drawable.sidebar_library,
+                                contentDescription = stringResource(Res.string.compose_nav_library),
+                            )
+                        }
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },
@@ -216,10 +241,12 @@ internal fun MainTabsDestination(
                 }
 
                 if (!isTabletLayout && !useNativeBottomTabs && effectiveNavBarStyle != NavBarStyle.CLASSIC) {
-                    when (effectiveNavBarStyle) {
-                        NavBarStyle.EXPANDED -> navBarScrollState.expand()
-                        NavBarStyle.COMPACT -> navBarScrollState.collapse()
-                        else -> {}
+                    androidx.compose.runtime.LaunchedEffect(effectiveNavBarStyle) {
+                        when (effectiveNavBarStyle) {
+                            NavBarStyle.EXPANDED -> navBarScrollState.expand()
+                            NavBarStyle.COMPACT -> navBarScrollState.collapse()
+                            else -> {}
+                        }
                     }
                     FloatingNavigationBar(
                         modifier = Modifier.align(Alignment.BottomCenter),

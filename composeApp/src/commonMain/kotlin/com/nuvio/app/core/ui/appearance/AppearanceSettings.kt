@@ -217,6 +217,17 @@ data class AppearanceSettings(
     val showTitles: Boolean = true,
     val navBarAppearance: NavPlayNavBarAppearance = NavPlayNavBarAppearance.FLOATING_GLASS,
     val showNavBarLabels: Boolean = true,
+    val navBarShowSearchTab: Boolean = true,
+    val navBarShowDownloadsTab: Boolean = true,
+    val navBarShowLibraryTab: Boolean = true,
+    val navBarHeightDp: Int = 62,
+    val navBarCornerRadiusDp: Int = 32,
+
+    // Developer UI geometry & overrides
+    val cardBorderWidthDp: Float = 0.75f,
+    val cardElevationDp: Int = 4,
+    val uiDensityScale: Float = 1.0f,
+    val allowAccentOverrideInOtt: Boolean = false,
 
     // Typography
     val fontChoice: NavPlayFontChoice = NavPlayFontChoice.JETBRAINS_SANS,
@@ -251,7 +262,12 @@ data class AppearanceSettings(
         glassSaturation = glassSaturation.coerceIn(0.5f, 2.0f),
         glassCornerRadiusDp = glassCornerRadiusDp.coerceIn(8, 32),
         animationSpeed = animationSpeed.coerceIn(0.5f, 2.0f),
-        cardRadiusDp = cardRadiusDp.coerceIn(4, 28),
+        cardRadiusDp = cardRadiusDp.coerceIn(0, 28),
+        navBarHeightDp = navBarHeightDp.coerceIn(48, 76),
+        navBarCornerRadiusDp = navBarCornerRadiusDp.coerceIn(0, 36),
+        cardBorderWidthDp = cardBorderWidthDp.coerceIn(0f, 2.5f),
+        cardElevationDp = cardElevationDp.coerceIn(0, 16),
+        uiDensityScale = uiDensityScale.coerceIn(0.85f, 1.15f),
         textScale = textScale.coerceIn(0.85f, 1.30f),
         playerGlassOpacity = playerGlassOpacity.coerceIn(0.15f, 0.95f),
         homeSectionOrder = homeSectionOrder.map(String::trim).filter(String::isNotEmpty).distinct(),

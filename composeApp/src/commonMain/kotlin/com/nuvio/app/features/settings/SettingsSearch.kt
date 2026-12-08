@@ -209,6 +209,12 @@ internal fun settingsSearchEntries(
         category = accountCategory,
     )
     addPage(
+        page = SettingsPage.Themes,
+        key = "themes_ott",
+        title = "Themes",
+        description = "Choose between NavPlay, Netflix, Prime Video & Disney+ Hotstar",
+    )
+    addPage(
         page = SettingsPage.Appearance,
         key = "appearance",
         title = appearancePage,
@@ -219,6 +225,12 @@ internal fun settingsSearchEntries(
         key = "layout",
         title = layoutPage,
         description = stringResource(Res.string.compose_settings_root_layout_description),
+    )
+    addPage(
+        page = SettingsPage.CustomizationDeveloper,
+        key = "customization_developer",
+        title = "Customization (Developer)",
+        description = "Customize navigation bar buttons, tabs, UI density, card geometry, motion & theme overrides",
     )
     addPage(
         page = SettingsPage.About,

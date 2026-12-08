@@ -71,4 +71,32 @@ class AppearanceSettingsTest {
         assertFalse(reduced.isMotionActive)
         assertEquals(0, reduced.scaleMillis(160))
     }
+
+    @Test
+    fun developerCustomizationFieldsClampAndRoundTrip() {
+        val custom = AppearanceSettings(
+            navBarShowSearchTab = false,
+            navBarShowDownloadsTab = true,
+            navBarShowLibraryTab = false,
+            navBarHeightDp = 99,
+            navBarCornerRadiusDp = -4,
+            cardRadiusDp = 0,
+            cardBorderWidthDp = 4.0f,
+            cardElevationDp = 30,
+            uiDensityScale = 1.5f,
+            allowAccentOverrideInOtt = true,
+        )
+
+        val decoded = decodeAppearanceBackupJson(encodeAppearanceBackupJson(custom)).getOrThrow()
+        assertFalse(decoded.navBarShowSearchTab)
+        assertTrue(decoded.navBarShowDownloadsTab)
+        assertFalse(decoded.navBarShowLibraryTab)
+        assertEquals(76, decoded.navBarHeightDp)
+        assertEquals(0, decoded.navBarCornerRadiusDp)
+        assertEquals(0, decoded.cardRadiusDp)
+        assertEquals(2.5f, decoded.cardBorderWidthDp)
+        assertEquals(16, decoded.cardElevationDp)
+        assertEquals(1.15f, decoded.uiDensityScale)
+        assertTrue(decoded.allowAccentOverrideInOtt)
+    }
 }

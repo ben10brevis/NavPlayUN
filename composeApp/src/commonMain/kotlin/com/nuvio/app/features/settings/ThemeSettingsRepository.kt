@@ -100,6 +100,19 @@ object ThemeSettingsRepository {
         if (_selectedThemePreference.value == theme) return
         _selectedThemePreference.value = theme
         ThemeSettingsStorage.saveSelectedTheme(theme.name)
+        val mappedPreset = when (theme) {
+            AppTheme.CRIMSON -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.CRIMSON
+            AppTheme.OCEAN, AppTheme.ARCTIC_BLUE -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.ICY_BLUE
+            AppTheme.VIOLET -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.ELECTRIC_VIOLET
+            AppTheme.EMERALD, AppTheme.JADE -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.EMERALD
+            AppTheme.AMBER, AppTheme.GOLD -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.GOLD
+            AppTheme.ROSE, AppTheme.ROSE_GOLD -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.ROSE_GOLD
+            AppTheme.WHITE, AppTheme.GRAPHITE -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.MONOCHROME
+            AppTheme.CUSTOM -> com.nuvio.app.core.ui.appearance.NavPlayAccentPreset.CUSTOM
+        }
+        com.nuvio.app.core.ui.appearance.AppearanceSettingsRepository.update { current ->
+            current.copy(accentPreset = mappedPreset)
+        }
         applyEffectiveTheme()
     }
 
@@ -116,9 +129,20 @@ object ThemeSettingsRepository {
 
     fun setAmoled(enabled: Boolean) {
         ensureLoaded()
-        if (_amoledEnabled.value == enabled) return
-        _amoledEnabled.value = enabled
-        ThemeSettingsStorage.saveAmoledEnabled(enabled)
+        if (_amoledEnabled.value != enabled) {
+            _amoledEnabled.value = enabled
+            ThemeSettingsStorage.saveAmoledEnabled(enabled)
+        }
+        com.nuvio.app.core.ui.appearance.AppearanceSettingsRepository.update { current ->
+            val targetMode = if (enabled) {
+                com.nuvio.app.core.ui.appearance.NavPlayThemeMode.AMOLED_BLACK
+            } else if (current.themeMode == com.nuvio.app.core.ui.appearance.NavPlayThemeMode.AMOLED_BLACK) {
+                com.nuvio.app.core.ui.appearance.NavPlayThemeMode.DARK
+            } else {
+                current.themeMode
+            }
+            current.copy(themeMode = targetMode)
+        }
     }
 
     fun setLiquidGlassNativeTabBar(enabled: Boolean) {
@@ -139,9 +163,18 @@ object ThemeSettingsRepository {
 
     fun setNavBarStyle(style: NavBarStyle) {
         ensureLoaded()
-        if (_navBarStyle.value == style) return
-        _navBarStyle.value = style
-        ThemeSettingsStorage.saveNavBarStyle(style.key)
+        if (_navBarStyle.value != style) {
+            _navBarStyle.value = style
+            ThemeSettingsStorage.saveNavBarStyle(style.key)
+        }
+        val mappedAppearance = when (style) {
+            NavBarStyle.CLASSIC -> com.nuvio.app.core.ui.appearance.NavPlayNavBarAppearance.CLASSIC_DOCK
+            NavBarStyle.COMPACT -> com.nuvio.app.core.ui.appearance.NavPlayNavBarAppearance.COMPACT_PILL
+            NavBarStyle.ADAPTIVE, NavBarStyle.EXPANDED -> com.nuvio.app.core.ui.appearance.NavPlayNavBarAppearance.FLOATING_GLASS
+        }
+        com.nuvio.app.core.ui.appearance.AppearanceSettingsRepository.update { current ->
+            current.copy(navBarAppearance = mappedAppearance)
+        }
     }
 
     fun setNavBarGlowEnabled(enabled: Boolean) {

@@ -68,11 +68,16 @@ internal actual fun FloatingNavigationBar(
         label = "nav_glow_strength",
     )
     val tokens = MaterialTheme.nuvio
+    val appearance = com.nuvio.app.core.ui.appearance.LocalAppearanceSettings.current
     val accentColor = tokens.colors.accent
     val selectedSurface = accentColor.copy(alpha = NuvioTokens.Opacity.selected)
     val labelFraction by animateFloatAsState(
         targetValue = scrollState?.labelVisibility ?: 1f,
-        animationSpec = tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard),
+        animationSpec = if (appearance.animationsEnabled) {
+            tween(NuvioTokens.Motion.sheetEnterMillis, easing = NuvioTokens.Motion.standard)
+        } else {
+            tween(0)
+        },
         label = "jelly_labels",
     )
     val layoutDirection = LocalLayoutDirection.current
@@ -85,10 +90,12 @@ internal actual fun FloatingNavigationBar(
     val density = LocalDensity.current
     val iconSize = if (compactSize) 24.dp else 28.dp
     val labelHeight = jellyTabLabelHeight(items, compactSize)
+    val configuredBaseHeight = appearance.navBarHeightDp.dp
     val trackHeight = maxOf(
-        48.dp + (if (compactSize) 8.dp else 16.dp) * labelFraction,
+        (configuredBaseHeight - 14.dp) + (if (compactSize) 8.dp else 16.dp) * labelFraction,
         iconSize + labelHeight * labelFraction + 16.dp,
     )
+    val navCornerShape = RoundedCornerShape(appearance.navBarCornerRadiusDp.coerceIn(0, 50).dp)
     val horizontalPadding = 58.dp - 30.dp * labelFraction
 
     LaunchedEffect(visualSelectedIndex, items.size) {
@@ -153,7 +160,7 @@ internal actual fun FloatingNavigationBar(
                     ) {
                         Box(
                             Modifier.matchParentSize()
-                                .clip(RoundedCornerShape(50))
+                                .clip(navCornerShape)
                                 .drawWithContent {
                                     drawContent()
                                     drawJellyGlow(motion.frame, accentColor.copy(alpha = accentColor.alpha * glowStrength))

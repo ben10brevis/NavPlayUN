@@ -134,6 +134,7 @@ private fun settingsPageTitles(): Map<SettingsPage, String> {
         titles[page] = stringResource(page.titleRes)
     }
     titles[SettingsPage.Themes] = "Themes"
+    titles[SettingsPage.CustomizationDeveloper] = "Customization (Developer)"
     return titles
 }
 
@@ -697,6 +698,9 @@ private fun MobileSettingsScreen(
                 SettingsPage.Themes -> themesSettingsContent(
                     isTablet = false,
                 )
+                SettingsPage.CustomizationDeveloper -> customizationDeveloperSettingsContent(
+                    isTablet = false,
+                )
                 SettingsPage.Appearance -> appearanceSettingsContent(
                     isTablet = false,
                     selectedTheme = selectedTheme,
@@ -1116,6 +1120,9 @@ private fun TabletSettingsScreen(
                         isTablet = true,
                     )
                     SettingsPage.Themes -> themesSettingsContent(
+                        isTablet = true,
+                    )
+                    SettingsPage.CustomizationDeveloper -> customizationDeveloperSettingsContent(
                         isTablet = true,
                     )
                     SettingsPage.Appearance -> appearanceSettingsContent(

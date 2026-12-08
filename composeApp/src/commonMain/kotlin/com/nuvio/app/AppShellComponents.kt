@@ -145,7 +145,7 @@ internal fun AppTabHost(
 
             AppScreenTab.Downloads -> {
                 com.nuvio.app.features.downloads.DownloadsScreen(
-                    onBack = {},
+                    onBack = null,
                     onOpenDownload = actions.onOpenDownload,
                     onOpenDetails = actions.onOpenDownloadDetails,
                 )

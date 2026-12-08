@@ -146,6 +146,11 @@ internal enum class SettingsPage(
         category = SettingsCategory.Look,
         parentPage = Root,
     ),
+    CustomizationDeveloper(
+        titleRes = Res.string.settings_appearance_title,
+        category = SettingsCategory.Look,
+        parentPage = Root,
+    ),
     Streams(
         titleRes = Res.string.compose_settings_page_streams,
         category = SettingsCategory.Look,
@@ -274,6 +279,7 @@ internal val SettingsPage.icon: ImageVector
         SettingsPage.LicensesAttributions -> Icons.Default.Info
         SettingsPage.Playback -> Icons.Rounded.PlayArrow
         SettingsPage.Appearance -> Icons.Default.Palette
+        SettingsPage.CustomizationDeveloper -> Icons.Default.Build
         SettingsPage.Layout -> Icons.Default.GridView
         SettingsPage.About -> Icons.Default.Info
         SettingsPage.Streams -> Icons.AutoMirrored.Filled.ViewList
