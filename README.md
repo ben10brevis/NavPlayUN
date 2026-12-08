@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="./assets/brand/navplay_mark_512.png" alt="NavPlay" width="144" />
+  <img src="./assets/brand/navplay_mark_1024.png" alt="NavPlay" width="144" />
 
   <h1>NavPlay</h1>
 
