@@ -1,5 +1,6 @@
 package com.nuvio.app.core.deeplink
 
+import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.tracking.ensureTrackingProvidersRegistered
 import com.nuvio.app.features.party.PARTY_CODE_LENGTH
 import com.nuvio.app.features.party.normalizePartyCode
@@ -7,9 +8,13 @@ import com.nuvio.app.features.player.infusePlaybackCallbacks
 import com.nuvio.app.features.tracking.TrackingProviderRegistry
 import io.ktor.http.Url
 import io.ktor.http.encodeURLParameter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 internal sealed interface AppDeepLink {
     data class Meta(
@@ -45,10 +50,21 @@ internal object AppDeepLinkRepository {
     }
 }
 
+private val deepLinkAuthScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
 fun handleAppUrl(url: String) {
     val normalizedUrl = url.trim()
     if (normalizedUrl.isBlank()) return
     if (infusePlaybackCallbacks.handleUrl(normalizedUrl)) return
+    if (normalizedUrl.contains("auth/callback", ignoreCase = true) ||
+        normalizedUrl.contains("access_token=", ignoreCase = true) ||
+        (normalizedUrl.contains("auth", ignoreCase = true) && normalizedUrl.contains("code=", ignoreCase = true))
+    ) {
+        deepLinkAuthScope.launch {
+            AuthRepository.handleAuthDeepLink(normalizedUrl)
+        }
+        return
+    }
 
     ensureTrackingProvidersRegistered()
     TrackingProviderRegistry.handleAuthCallback(normalizedUrl)

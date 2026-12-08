@@ -146,7 +146,10 @@ object AuthRepository {
             error("Supabase server is not configured yet. Enter your Supabase URL & Anon Key in Account Server Setup, or use Continue Without Account.")
         }
         val trimmedEmail = email.trim()
-        SupabaseProvider.client.auth.signUpWith(Email) {
+        SupabaseProvider.client.auth.signUpWith(
+            provider = Email,
+            redirectUrl = AUTH_CALLBACK_URL,
+        ) {
             this.email = trimmedEmail
             this.password = password
         }
@@ -335,6 +338,81 @@ object AuthRepository {
     fun clearNotice() {
         _notice.value = null
     }
+
+    suspend fun handleAuthDeepLink(url: String): Boolean {
+        val normalized = url.trim()
+        if (!normalized.contains("auth/callback", ignoreCase = true) &&
+            !normalized.contains("access_token=", ignoreCase = true) &&
+            !normalized.contains("code=", ignoreCase = true)
+        ) {
+            return false
+        }
+
+        val params = parseUrlParams(normalized)
+        val errorDesc = params["error_description"] ?: params["error"]
+        if (!errorDesc.isNullOrBlank()) {
+            _error.value = errorDesc.replace('+', ' ')
+            return true
+        }
+
+        return runCatching {
+            val code = params["code"]
+            val accessToken = params["access_token"]
+            val refreshToken = params["refresh_token"]
+            when {
+                !code.isNullOrBlank() -> {
+                    SupabaseProvider.client.auth.exchangeCodeForSession(code)
+                }
+                !accessToken.isNullOrBlank() -> {
+                    SupabaseProvider.client.auth.importAuthToken(
+                        accessToken = accessToken,
+                        refreshToken = refreshToken.orEmpty(),
+                    )
+                }
+                else -> return false
+            }
+            AuthStorage.clearAnonymousUserId()
+            AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, true)
+            AuthStorage.saveFlag(KEY_SIGNED_OUT_NOTICE, false)
+            val user = SupabaseProvider.client.auth.currentSessionOrNull()?.user
+            if (user != null) {
+                validatedRemoteUserId = user.id
+                _state.value = AuthState.Authenticated(
+                    userId = user.id,
+                    email = user.email,
+                    isAnonymous = false,
+                )
+            }
+            _error.value = null
+            _notice.value = "Email verified and signed in!"
+            true
+        }.getOrElse { e ->
+            log.e(e) { "Failed to complete email verification deep link" }
+            _error.value = e.safeAuthErrorDescription() ?: "Email verification failed."
+            true
+        }
+    }
+
+    private fun parseUrlParams(url: String): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        val queryPart = url.substringAfter('?', "").substringBefore('#')
+        val fragmentPart = url.substringAfter('#', "")
+        listOf(queryPart, fragmentPart).forEach { part ->
+            if (part.isNotBlank()) {
+                part.split('&').forEach { pair ->
+                    val idx = pair.indexOf('=')
+                    if (idx > 0) {
+                        val key = pair.substring(0, idx)
+                        val value = pair.substring(idx + 1)
+                        result[key] = value
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    private const val AUTH_CALLBACK_URL = "navplay://auth/callback"
 
     private fun Throwable.safeAuthErrorDescription(): String? =
         findCause<AuthRestException>()
