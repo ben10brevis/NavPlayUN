@@ -164,7 +164,114 @@ fun StreamsScreen(
     val streamLinkCopiedText = stringResource(Res.string.streams_link_copied)
     val noDirectStreamLinkText = stringResource(Res.string.streams_no_direct_link)
     var streamActionsTarget by remember(videoId) { mutableStateOf<StreamItem?>(null) }
+    var downloadChooserTarget by remember(videoId) { mutableStateOf<StreamItem?>(null) }
     val downloadScope = rememberCoroutineScope()
+
+    fun enqueueInAppDownload(stream: StreamItem) {
+        if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
+            downloadScope.launch {
+                val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
+                    stream = stream,
+                    season = seasonNumber,
+                    episode = episodeNumber,
+                )
+                when (resolved) {
+                    is DirectDebridPlayableResult.Success -> {
+                        val result = DownloadsRepository.enqueueFromStream(
+                            contentType = type,
+                            videoId = videoId,
+                            parentMetaId = parentMetaId,
+                            parentMetaType = parentMetaType,
+                            title = title,
+                            logo = logo,
+                            poster = poster,
+                            background = background,
+                            seasonNumber = seasonNumber,
+                            episodeNumber = episodeNumber,
+                            episodeTitle = episodeTitle,
+                            episodeThumbnail = episodeThumbnail,
+                            stream = resolved.stream,
+                        )
+                        NuvioToastController.show(result.toastMessage())
+                    }
+                    else -> {
+                        resolved.toastMessage()?.let { NuvioToastController.show(it) }
+                    }
+                }
+            }
+        } else {
+            val result = DownloadsRepository.enqueueFromStream(
+                contentType = type,
+                videoId = videoId,
+                parentMetaId = parentMetaId,
+                parentMetaType = parentMetaType,
+                title = title,
+                logo = logo,
+                poster = poster,
+                background = background,
+                seasonNumber = seasonNumber,
+                episodeNumber = episodeNumber,
+                episodeTitle = episodeTitle,
+                episodeThumbnail = episodeThumbnail,
+                stream = stream,
+            )
+            NuvioToastController.show(result.toastMessage())
+        }
+    }
+
+    fun launchExternalDownloader(stream: StreamItem) {
+        val suggestedName = buildString {
+            append(title.ifBlank { "NavPlay" })
+            if (seasonNumber != null && episodeNumber != null) {
+                append(" S")
+                append(seasonNumber.toString().padStart(2, '0'))
+                append("E")
+                append(episodeNumber.toString().padStart(2, '0'))
+            }
+            append(".mp4")
+        }
+        val directUrl = stream.playableDirectUrl ?: stream.externalOpenUrl
+        if (!directUrl.isNullOrBlank()) {
+            val opened = com.nuvio.app.features.downloads.ExternalDownloaderPlatform.openInExternalDownloader(
+                url = directUrl,
+                fileName = stream.behaviorHints.filename?.takeIf { it.isNotBlank() } ?: suggestedName,
+                headers = stream.behaviorHints.proxyHeaders?.request.orEmpty(),
+            )
+            if (!opened) {
+                NuvioToastController.show("No external downloader app found. Install FDM or 1DM.")
+            }
+        } else if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
+            downloadScope.launch {
+                val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
+                    stream = stream,
+                    season = seasonNumber,
+                    episode = episodeNumber,
+                )
+                when (resolved) {
+                    is DirectDebridPlayableResult.Success -> {
+                        val resolvedUrl = resolved.stream.playableDirectUrl
+                        if (!resolvedUrl.isNullOrBlank()) {
+                            val opened = com.nuvio.app.features.downloads.ExternalDownloaderPlatform.openInExternalDownloader(
+                                url = resolvedUrl,
+                                fileName = resolved.stream.behaviorHints.filename?.takeIf { it.isNotBlank() } ?: suggestedName,
+                                headers = resolved.stream.behaviorHints.proxyHeaders?.request.orEmpty(),
+                            )
+                            if (!opened) {
+                                NuvioToastController.show("No external downloader app found. Install FDM or 1DM.")
+                            }
+                        } else {
+                            NuvioToastController.show(noDirectStreamLinkText)
+                        }
+                    }
+                    else -> {
+                        resolved.toastMessage()?.let { NuvioToastController.show(it) }
+                    }
+                }
+            }
+        } else {
+            NuvioToastController.show(noDirectStreamLinkText)
+        }
+    }
     var preferredFilterApplied by remember(videoId) { mutableStateOf(false) }
     val episodeProgress = watchProgressUiState.progressForVideo(
         videoId = videoId,
@@ -232,6 +339,9 @@ fun StreamsScreen(
 
     if (showLoadingScreen) return
 
+    CompositionLocalProvider(
+        LocalStreamDownloadAction provides { stream -> downloadChooserTarget = stream },
+    ) {
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -341,60 +451,8 @@ fun StreamsScreen(
                     NuvioToastController.show(noDirectStreamLinkText)
                 }
             },
-            onDownload = { stream ->
-                if (DirectDebridPlaybackResolver.shouldResolveToPlayableStream(stream)) {
-                    downloadScope.launch {
-                        val resolved = DirectDebridPlaybackResolver.resolveToPlayableStream(
-                            stream = stream,
-                            season = seasonNumber,
-                            episode = episodeNumber,
-                        )
-                        when (resolved) {
-                            is DirectDebridPlayableResult.Success -> {
-                                val result = DownloadsRepository.enqueueFromStream(
-                                    contentType = type,
-                                    videoId = videoId,
-                                    parentMetaId = parentMetaId,
-                                    parentMetaType = parentMetaType,
-                                    title = title,
-                                    logo = logo,
-                                    poster = poster,
-                                    background = background,
-                                    seasonNumber = seasonNumber,
-                                    episodeNumber = episodeNumber,
-                                    episodeTitle = episodeTitle,
-                                    episodeThumbnail = episodeThumbnail,
-                                    stream = resolved.stream,
-                                )
-                                NuvioToastController.show(result.toastMessage())
-                            }
-                            else -> {
-                                val message = resolved.toastMessage()
-                                if (message != null) {
-                                    NuvioToastController.show(message)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    val result = DownloadsRepository.enqueueFromStream(
-                        contentType = type,
-                        videoId = videoId,
-                        parentMetaId = parentMetaId,
-                        parentMetaType = parentMetaType,
-                        title = title,
-                        logo = logo,
-                        poster = poster,
-                        background = background,
-                        seasonNumber = seasonNumber,
-                        episodeNumber = episodeNumber,
-                        episodeTitle = episodeTitle,
-                        episodeThumbnail = episodeThumbnail,
-                        stream = stream,
-                    )
-                    NuvioToastController.show(result.toastMessage())
-                }
-            },
+            onDownload = { stream -> enqueueInAppDownload(stream) },
+            onDownloadExternal = { stream -> launchExternalDownloader(stream) },
             onOpen = { stream, openExternally ->
                 onStreamActionOpen(
                     stream,
@@ -404,6 +462,14 @@ fun StreamsScreen(
                 )
             },
         )
+
+        DownloadOptionsSheet(
+            stream = downloadChooserTarget,
+            onDismiss = { downloadChooserTarget = null },
+            onFastInAppDownload = { stream -> enqueueInAppDownload(stream) },
+            onExternalDownloader = { stream -> launchExternalDownloader(stream) },
+        )
+    }
     }
 }
 
@@ -749,6 +815,7 @@ internal fun StreamList(
                         badgePlacement = streamBadgeSettings.badgePlacement,
                         onClick = { onStreamSelected(shared.stream, resumePositionMs, resumeProgressFraction) },
                         outlined = true,
+                        onDownloadClick = LocalStreamDownloadAction.current?.let { action -> { action(shared.stream) } },
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                 }
@@ -858,6 +925,9 @@ private fun LazyListScope.streamSection(
                 stream.needsLocalDebridResolve &&
                     !AppFeaturePolicy.p2pEnabled &&
                     !(debridEnabled && stream.isAddonDebridCandidate)
+            val canDownloadStream = isSelectable &&
+                (stream.playableDirectUrl != null || stream.shouldOpenExternally || stream.isAddonDebridCandidate)
+            val downloadAction = LocalStreamDownloadAction.current
             StreamCard(
                 stream = stream,
                 enabled = isSelectable || isUnsupportedTorrentStream,
@@ -876,6 +946,11 @@ private fun LazyListScope.streamSection(
                     if (stream.playableDirectUrl != null || stream.shouldOpenExternally || stream.isAddonDebridCandidate) {
                         onStreamLongPress(stream)
                     }
+                },
+                onDownloadClick = if (canDownloadStream && downloadAction != null) {
+                    { downloadAction(stream) }
+                } else {
+                    null
                 },
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -969,6 +1044,7 @@ private fun StreamActionsSheet(
     onDismiss: () -> Unit,
     onCopyLink: (StreamItem) -> Unit,
     onDownload: (StreamItem) -> Unit,
+    onDownloadExternal: (StreamItem) -> Unit,
     onOpen: (StreamItem, openExternally: Boolean) -> Unit,
 ) {
     if (stream == null) return
@@ -1045,9 +1121,90 @@ private fun StreamActionsSheet(
             )
             NuvioBottomSheetActionRow(
                 icon = Icons.Rounded.Download,
-                title = stringResource(Res.string.streams_download_file),
+                title = "Fast Download (In-App)",
                 onClick = {
                     onDownload(stream)
+                    coroutineScope.launch {
+                        dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+                    }
+                },
+            )
+            NuvioBottomSheetActionRow(
+                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                title = "Download via External App (FDM / 1DM)",
+                onClick = {
+                    onDownloadExternal(stream)
+                    coroutineScope.launch {
+                        dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+                    }
+                },
+            )
+        }
+    }
+}
+
+internal val LocalStreamDownloadAction = androidx.compose.runtime.staticCompositionLocalOf<((StreamItem) -> Unit)?> { null }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DownloadOptionsSheet(
+    stream: StreamItem?,
+    onDismiss: () -> Unit,
+    onFastInAppDownload: (StreamItem) -> Unit,
+    onExternalDownloader: (StreamItem) -> Unit,
+) {
+    if (stream == null) return
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val coroutineScope = rememberCoroutineScope()
+
+    NuvioModalBottomSheet(
+        onDismissRequest = {
+            coroutineScope.launch {
+                dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+            }
+        },
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = nuvioSafeBottomPadding(16.dp)),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "Download Options",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = stream.streamLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            NuvioBottomSheetActionRow(
+                icon = Icons.Rounded.Download,
+                title = "Fast Download (In-App)",
+                onClick = {
+                    onFastInAppDownload(stream)
+                    coroutineScope.launch {
+                        dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
+                    }
+                },
+            )
+            NuvioBottomSheetActionRow(
+                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                title = "External Downloader (FDM / 1DM / ADM)",
+                onClick = {
+                    onExternalDownloader(stream)
                     coroutineScope.launch {
                         dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)
                     }

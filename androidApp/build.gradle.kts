@@ -126,7 +126,9 @@ android {
 
     splits {
         abi {
-            isEnable = buildsReleaseApks
+            isEnable = !providers.gradleProperty("navplay.universalApk")
+                .map(String::toBooleanStrict)
+                .getOrElse(false)
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = false

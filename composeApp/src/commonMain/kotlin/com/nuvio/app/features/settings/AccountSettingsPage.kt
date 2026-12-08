@@ -318,8 +318,13 @@ private fun AccountSignInSignUpCard(
         AuthRepository.clearNotice()
         isSubmitting = true
         scope.launch {
-            if (isSignUp) onSignUp(trimmedEmail, password)
+            val result = if (isSignUp) onSignUp(trimmedEmail, password)
             else onSignIn(trimmedEmail, password)
+            if (result.isSuccess) {
+                com.nuvio.app.core.ui.NuvioToastController.show(
+                    if (isSignUp) "Account setup complete!" else "Signed in successfully!",
+                )
+            }
             isSubmitting = false
         }
     }

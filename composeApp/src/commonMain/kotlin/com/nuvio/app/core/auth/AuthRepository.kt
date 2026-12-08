@@ -327,4 +327,5 @@ object AuthRepository {
                 ?.description
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
+            ?: message?.trim()?.takeIf { it.isNotEmpty() }
 }
