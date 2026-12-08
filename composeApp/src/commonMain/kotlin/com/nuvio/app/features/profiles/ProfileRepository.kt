@@ -214,6 +214,7 @@ object ProfileRepository {
             applyPayloadsLocally(profiles)
             return
         }
+        applyPayloadsLocally(profiles)
         try {
             val params = buildJsonObject {
                 put("p_client_max_profiles", MAX_PROFILES)
@@ -224,7 +225,7 @@ object ProfileRepository {
             pullProfiles()
         } catch (e: Throwable) {
             if (AuthRepository.signOutIfSessionInvalid(e, "Profile push")) return
-            log.e(e) { "Failed to push profiles" }
+            log.w(e) { "Remote profile sync unavailable; keeping local profiles" }
         }
     }
 
@@ -303,7 +304,7 @@ object ProfileRepository {
     }
 
     suspend fun deleteProfile(profileIndex: Int) {
-        if (AuthRepository.state.value.isAnonymous) {
+        val removeLocally = {
             val remaining = _state.value.profiles.filter { it.profileIndex != profileIndex }
             ProfilePinCacheStorage.removePayload(profileIndex)
             ServerRepository.removeProfile(profileIndex)
@@ -316,6 +317,9 @@ object ProfileRepository {
                 activeProfileIndex = _state.value.activeProfile!!.profileIndex
             }
             persist()
+        }
+        if (AuthRepository.state.value.isAnonymous) {
+            removeLocally()
             return
         }
         try {
@@ -329,7 +333,8 @@ object ProfileRepository {
             pullProfiles()
         } catch (e: Throwable) {
             if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return
-            log.e(e) { "Failed to delete profile $profileIndex" }
+            log.w(e) { "Remote profile delete unavailable; deleting profile $profileIndex locally" }
+            removeLocally()
         }
     }
 

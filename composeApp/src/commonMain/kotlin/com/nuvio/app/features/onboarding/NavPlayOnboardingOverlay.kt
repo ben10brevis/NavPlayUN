@@ -4,7 +4,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -21,32 +23,41 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.auth.AuthStorage
-import com.nuvio.app.core.ui.glass.GlassButton
-import com.nuvio.app.core.ui.glass.GlassCard
-import com.nuvio.app.core.ui.glass.GlassChip
+import com.nuvio.app.features.profiles.NavPlayAvatarBadge
+import com.nuvio.app.features.profiles.NavPlayDefaultAvatars
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,43 +78,67 @@ object NavPlayOnboardingController {
     }
 }
 
-private data class OnboardingStep(
+private data class OnboardingStepSpec(
     val title: String,
-    val subtitle: String,
-    val whereToFind: String,
-    val icon: ImageVector,
+    val description: String,
+    val targetLabel: String,
+    val targetIcon: ImageVector,
+    val actionLabel: String,
+    val previewPills: List<String>,
+    val accentStart: Color,
+    val accentEnd: Color,
 )
 
-private val onboardingSteps = listOf(
-    OnboardingStep(
-        title = "Welcome to NavPlay",
-        subtitle = "Your customizable Liquid Glass entertainment hub. Switch or create up to 6 profiles with unique avatars, PIN locks, and separate watch history.",
-        whereToFind = "Profile Tab (bottom/top bar) -> Tap or Long-press to switch, add, or edit profiles.",
-        icon = Icons.Rounded.AutoAwesome,
+private val onboardingStepSpecs = listOf(
+    OnboardingStepSpec(
+        title = "Profiles & Unique Avatars",
+        description = "Create up to 6 profiles with unique built-in avatars, PIN locks, and separate watch history.",
+        targetLabel = "Look at the Profile icon in the navigation bar -> Tap or long-press anytime",
+        targetIcon = Icons.Rounded.Person,
+        actionLabel = "Open Profiles",
+        previewPills = listOf("6 Profiles", "12 Avatars", "PIN Lock"),
+        accentStart = Color(0xFF9D4EDD),
+        accentEnd = Color(0xFF38BDF8),
     ),
-    OnboardingStep(
+    OnboardingStepSpec(
         title = "Home & Pan-Indian Discovery",
-        subtitle = "Home starts with curated Pan-Indian posters & hero spotlights powered by TMDB. Switch anytime between Pan-Indian, Telugu (Orig + Dubbed), South Indian, Tamil, Hindi, Anime, or Hollywood.",
-        whereToFind = "Settings -> Look -> Layout -> Home Content & Region.",
-        icon = Icons.Rounded.Movie,
+        description = "We switched you to the Home tab! Browse Pan-Indian, Telugu (Orig + Dubbed), South Indian, Anime & Hollywood posters.",
+        targetLabel = "Home Tab -> Settings -> Look -> Layout -> Home Content & Region",
+        targetIcon = Icons.Rounded.Home,
+        actionLabel = "Change Region",
+        previewPills = listOf("Pan-Indian", "Telugu + Dubbed", "South Indian"),
+        accentStart = Color(0xFF38BDF8),
+        accentEnd = Color(0xFF6366F1),
     ),
-    OnboardingStep(
+    OnboardingStepSpec(
         title = "How to Add Addons",
-        subtitle = "Addons power your catalogs, metadata, and stream links. Paste any compatible Stremio addon manifest URL (like https://catalog.nuvio.tv/manifest.json), enable/disable, or reorder them.",
-        whereToFind = "Settings -> Services -> Addons -> Add Addon URL.",
-        icon = Icons.Rounded.Extension,
+        description = "Addons power all catalogs and streams. Paste a Stremio addon manifest URL (like https://catalog.nuvio.tv/manifest.json) to unlock content.",
+        targetLabel = "Settings -> Services -> Addons -> Paste Manifest URL",
+        targetIcon = Icons.Rounded.Extension,
+        actionLabel = "Open Addons",
+        previewPills = listOf("catalog.nuvio.tv", "Stremio Compatible", "Reorder"),
+        accentStart = Color(0xFF8B5CF6),
+        accentEnd = Color(0xFFEC4899),
     ),
-    OnboardingStep(
+    OnboardingStepSpec(
         title = "Fast Downloads & External Apps",
-        subtitle = "Tap the Download icon on any stream card to choose Fast Multi-Connection In-App Download or auto-redirect directly to FDM, 1DM, or ADM. Pause, resume, set save folder, and manage files in Downloads.",
-        whereToFind = "Stream Card Download Icon -> Downloads Manager (in Library or Settings).",
-        icon = Icons.Rounded.Download,
+        description = "We switched you to Library! Tap the Download icon on any stream card for 4x Multi-Connection In-App Download or auto-redirect to FDM / 1DM / ADM.",
+        targetLabel = "Top-right Downloads icon in Library, or Settings -> Watch -> Downloads & Storage",
+        targetIcon = Icons.Rounded.Download,
+        actionLabel = "Open Downloads",
+        previewPills = listOf("4x Turbo", "FDM / 1DM", "Downloads/NavPlay"),
+        accentStart = Color(0xFF10B981),
+        accentEnd = Color(0xFF38BDF8),
     ),
-    OnboardingStep(
+    OnboardingStepSpec(
         title = "Cinema Player & Glass Studio",
-        subtitle = "Enjoy MPVKit, ExoPlayer, and libass ASS/SSA subtitles with audio/subtitle sync, gesture controls, AMOLED Black theme, and custom accent colors.",
-        whereToFind = "Settings -> Look -> Appearance & Settings -> Media -> Player.",
-        icon = Icons.Rounded.PlayCircle,
+        description = "MPVKit, ExoPlayer, and libass ASS/SSA subtitles with audio/subtitle sync. Customize Liquid Glass blur, AMOLED Black & accents.",
+        targetLabel = "Settings -> Look -> Appearance & Settings -> Watch -> Playback",
+        targetIcon = Icons.Rounded.Palette,
+        actionLabel = "Open Appearance",
+        previewPills = listOf("MPVKit + libass", "AMOLED Black", "Liquid Glass"),
+        accentStart = Color(0xFFF59E0B),
+        accentEnd = Color(0xFF9D4EDD),
     ),
 )
 
@@ -111,149 +146,260 @@ private val onboardingSteps = listOf(
 fun NavPlayOnboardingOverlay(
     visible: Boolean,
     onDismiss: () -> Unit,
+    onFocusStep: (Int) -> Unit = {},
+    onStepAction: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     if (!visible) return
     var stepIndex by remember { mutableIntStateOf(0) }
-    val step = onboardingSteps[stepIndex]
-    val total = onboardingSteps.size
+    val step = onboardingStepSpecs[stepIndex]
+    val total = onboardingStepSpecs.size
+
+    LaunchedEffect(stepIndex) {
+        onFocusStep(stepIndex)
+    }
+
+    val cardShape = RoundedCornerShape(24.dp)
+    val accentBrush = Brush.linearGradient(listOf(step.accentStart, step.accentEnd))
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.76f))
+            .background(Color.Black.copy(alpha = 0.62f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {},
             )
-            .padding(20.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 18.dp, vertical = 24.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        GlassCard(
+        Column(
             modifier = Modifier
                 .widthIn(max = 460.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(bottom = 68.dp)
+                .clip(cardShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF0E1322).copy(alpha = 0.96f),
+                            Color(0xFF070A14).copy(alpha = 0.98f),
+                        ),
+                    ),
+                )
+                .border(BorderStroke(1.25.dp, accentBrush), cardShape)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(accentBrush)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
-                    GlassChip(
-                        label = "${stepIndex + 1} / $total",
-                        selected = true,
-                        onClick = {},
+                    Text(
+                        text = "${stepIndex + 1} / $total",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
                     )
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            text = "Skip",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
                 }
 
-                AnimatedContent(
-                    targetState = stepIndex,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "onboardingStep",
-                ) { idx ->
-                    val current = onboardingSteps[idx]
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Skip",
+                        color = Color(0xFFCBD5E1),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+
+            AnimatedContent(
+                targetState = stepIndex,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "onboardingStepContent",
+            ) { idx ->
+                val current = onboardingStepSpecs[idx]
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            current.accentStart.copy(alpha = 0.28f),
+                                            current.accentEnd.copy(alpha = 0.28f),
+                                        ),
+                                    ),
+                                )
+                                .border(
+                                    1.dp,
+                                    Brush.linearGradient(listOf(current.accentStart, current.accentEnd)),
+                                    RoundedCornerShape(14.dp),
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = current.icon,
+                                imageVector = current.targetIcon,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp),
                             )
                         }
 
-                        Text(
-                            text = current.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                        )
-
-                        Text(
-                            text = current.subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                                .padding(12.dp),
-                        ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Where to find: ${current.whereToFind}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
+                                text = current.title,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
                             )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    repeat(total) { index ->
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .size(if (index == stepIndex) 10.dp else 7.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (index == stepIndex) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                                ),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (stepIndex > 0) {
-                        GlassButton(
-                            onClick = { stepIndex -= 1 },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("Back", fontWeight = FontWeight.Medium)
-                        }
-                    }
-                    GlassButton(
-                        onClick = {
-                            if (stepIndex < total - 1) {
-                                stepIndex += 1
-                            } else {
-                                onDismiss()
+                            if (idx == 0) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NavPlayDefaultAvatars.presets.take(5).forEach { preset ->
+                                        NavPlayAvatarBadge(
+                                            preset = preset,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        modifier = Modifier.weight(1f),
+                        }
+                    }
+
+                    Text(
+                        text = current.description,
+                        color = Color(0xFFD6DCE8),
+                        style = MaterialTheme.typography.bodyMedium,
+                        lineHeight = 20.sp,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        current.previewPills.forEach { pill ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(Color.White.copy(alpha = 0.09f))
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = pill,
+                                    color = Color(0xFFF1F5F9),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(current.accentStart.copy(alpha = 0.16f))
+                            .border(1.dp, current.accentStart.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = current.targetIcon,
+                            contentDescription = null,
+                            tint = current.accentEnd,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Text(
-                            text = if (stepIndex < total - 1) "Next" else "Get Started",
+                            text = current.targetLabel,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
                         )
                     }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(total) { index ->
+                    val active = index == stepIndex
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .size(width = if (active) 22.dp else 7.dp, height = 7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (active) step.accentEnd
+                                else Color.White.copy(alpha = 0.25f),
+                            ),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (stepIndex > 0) {
+                    OutlinedButton(
+                        onClick = { stepIndex -= 1 },
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    ) {
+                        Text("Back", fontWeight = FontWeight.Medium)
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        onStepAction(stepIndex)
+                    },
+                    border = BorderStroke(1.dp, step.accentEnd.copy(alpha = 0.7f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = step.accentEnd),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(step.actionLabel, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+
+                Button(
+                    onClick = {
+                        if (stepIndex < total - 1) {
+                            stepIndex += 1
+                        } else {
+                            onDismiss()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = step.accentStart,
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = if (stepIndex < total - 1) "Next" else "Done",
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }

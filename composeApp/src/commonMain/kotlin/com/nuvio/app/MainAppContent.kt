@@ -2208,6 +2208,28 @@ internal fun MainAppContent(
             com.nuvio.app.features.onboarding.NavPlayOnboardingOverlay(
                 visible = showOnboarding,
                 onDismiss = com.nuvio.app.features.onboarding.NavPlayOnboardingController::dismiss,
+                onFocusStep = { step ->
+                    when (step) {
+                        0, 1 -> activateTab(AppScreenTab.Home)
+                        2, 4 -> activateTab(AppScreenTab.Settings)
+                        3 -> activateTab(AppScreenTab.Library)
+                    }
+                },
+                onStepAction = { step ->
+                    when (step) {
+                        0 -> onSwitchProfile()
+                        1 -> navController.navigate(HomescreenSettingsRoute(homescreenSettingsTitle))
+                        2 -> {
+                            requestedSettingsPageName = "Addons"
+                            activateTab(AppScreenTab.Settings)
+                        }
+                        3 -> navController.navigate(DownloadsRoute(downloadsTitle))
+                        4 -> {
+                            requestedSettingsPageName = "Appearance"
+                            activateTab(AppScreenTab.Settings)
+                        }
+                    }
+                },
                 modifier = Modifier.zIndex(19f),
             )
 
