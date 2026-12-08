@@ -123,6 +123,10 @@ private fun SettingsPage.isEnabledByPolicy(): Boolean =
         else -> true
     }
 
+internal object SettingsBackState {
+    var canNavigateBack by mutableStateOf(false)
+}
+
 @Composable
 private fun settingsPageTitles(): Map<SettingsPage, String> {
     val titles = mutableMapOf<SettingsPage, String>()
@@ -379,8 +383,14 @@ fun SettingsScreen(
             onRequestedPageConsumed()
         }
 
+        LaunchedEffect(isSelectedTab, previousPage, onExternalBack) {
+            if (onExternalBack == null) {
+                SettingsBackState.canNavigateBack = isSelectedTab && previousPage != null
+            }
+        }
+
         PlatformBackHandler(
-            enabled = screenActive && previousPage != null && (rootActionsEnabled || onExternalBack != null),
+            enabled = (isSelectedTab || onExternalBack != null) && previousPage != null,
             onBack = ::navigateBack,
         )
 

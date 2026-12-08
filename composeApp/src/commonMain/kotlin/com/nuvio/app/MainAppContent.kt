@@ -1609,7 +1609,9 @@ internal fun MainAppContent(
                             )
                         },
                         onBack = {
-                            if (selectedTab != AppScreenTab.Home) {
+                            if (selectedTab == AppScreenTab.Settings && com.nuvio.app.features.settings.SettingsBackState.canNavigateBack) {
+                                settingsRootActionRequests.tryEmit(Unit)
+                            } else if (selectedTab != AppScreenTab.Home) {
                                 activateTab(AppScreenTab.Home)
                             } else {
                                 showExitConfirmation = !showExitConfirmation
