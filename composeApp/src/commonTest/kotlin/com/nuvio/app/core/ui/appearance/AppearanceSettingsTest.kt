@@ -13,7 +13,7 @@ class AppearanceSettingsTest {
         assertEquals(NavPlayAccentPreset.ELECTRIC_VIOLET, defaults.accentPreset)
         assertTrue(defaults.glassEnabled)
         assertTrue(defaults.animationsEnabled)
-        assertEquals(NavPlayContentRegion.DEFAULT, defaults.contentRegion)
+        assertEquals(NavPlayContentRegion.PAN_INDIAN, defaults.contentRegion)
     }
 
     @Test

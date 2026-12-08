@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -13,9 +15,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioActionLabel
 import com.nuvio.app.core.ui.NuvioScreen
@@ -37,6 +42,9 @@ import com.nuvio.app.core.ui.NuvioStatusModal
 import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.PlatformBackHandler
+import com.nuvio.app.core.ui.glass.GlassButton
+import com.nuvio.app.core.ui.glass.GlassCard
+import com.nuvio.app.core.ui.glass.GlassChip
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.nuvioTypeScale
 import com.nuvio.app.features.watched.WatchedRepository
@@ -93,6 +101,8 @@ fun DownloadsScreen(
     var selectedShowId by rememberSaveable(initialShowId) { mutableStateOf(initialShowId) }
     var actionsItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showDownloadSettings by rememberSaveable { mutableStateOf(false) }
+    val downloadSettings by DownloadSettingsRepository.state.collectAsStateWithLifecycle()
     val speeds = rememberDownloadSpeeds(uiState.items)
     val watchStatusOf = remember(watchProgressState, watchedState) {
         { item: DownloadItem -> item.watchStatus(watchProgressState) }
@@ -126,6 +136,15 @@ fun DownloadsScreen(
                 },
                 actions = {
                     IconButton(
+                        onClick = { showDownloadSettings = !showDownloadSettings },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Download Settings",
+                            tint = if (showDownloadSettings) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(
                         onClick = {
                             if (!DownloadsPlatformDownloader.openDownloadsDirectory()) {
                                 NuvioToastController.show(openDownloadsDirectoryFailedText)
@@ -139,6 +158,19 @@ fun DownloadsScreen(
                     }
                 },
             )
+        }
+
+        if (showDownloadSettings) {
+            item(key = "download_settings_panel") {
+                DownloadSettingsPanel(
+                    settings = downloadSettings,
+                    hasActiveOrPaused = uiState.items.any { it.status == DownloadStatus.Downloading || it.status == DownloadStatus.Paused },
+                    onUpdateSettings = DownloadSettingsRepository::update,
+                    onRequestPermissions = { DownloadPermissionPlatform.requestPermissionsIfNeeded() },
+                    onPauseAll = { DownloadsRepository.pauseActiveDownloads() },
+                    onResumeAll = { DownloadsRepository.resumePausedDownloads() },
+                )
+            }
         }
 
         val showId = selectedShowId
@@ -489,5 +521,127 @@ private fun DownloadItem.toggleTransfer() {
         DownloadStatus.Paused -> DownloadsRepository.resumeDownload(id)
         DownloadStatus.Failed -> DownloadsRepository.retryDownload(id)
         DownloadStatus.Completed -> Unit
+    }
+}
+
+@Composable
+private fun DownloadSettingsPanel(
+    settings: DownloadSettings,
+    hasActiveOrPaused: Boolean,
+    onUpdateSettings: ((DownloadSettings) -> DownloadSettings) -> Unit,
+    onRequestPermissions: () -> Unit,
+    onPauseAll: () -> Unit,
+    onResumeAll: () -> Unit,
+) {
+    val hasPermissions = DownloadPermissionPlatform.hasRequiredPermissions()
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "Download Settings & Tools",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            Text(
+                text = "Save Location (${DownloadPermissionPlatform.currentSaveDirectoryLabel()})",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DownloadSaveLocation.entries.forEach { loc ->
+                    GlassChip(
+                        label = loc.displayName,
+                        selected = settings.saveLocation == loc,
+                        onClick = { onUpdateSettings { it.copy(saveLocation = loc) } },
+                    )
+                }
+            }
+
+            Text(
+                text = "Download Speed (Parallel Connections)",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1 to "1x Standard", 2 to "2x Fast", 4 to "4x Turbo").forEach { (count, label) ->
+                    GlassChip(
+                        label = label,
+                        selected = settings.parallelConnections == count,
+                        onClick = { onUpdateSettings { it.copy(parallelConnections = count) } },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Wi-Fi Only", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Only download when connected to Wi-Fi",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.wifiOnly,
+                    onCheckedChange = { checked -> onUpdateSettings { it.copy(wifiOnly = checked) } },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Ask Where to Save", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Show save folder selector on stream download sheet",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.askWhereToSave,
+                    onCheckedChange = { checked -> onUpdateSettings { it.copy(askWhereToSave = checked) } },
+                )
+            }
+
+            if (!hasPermissions) {
+                GlassButton(
+                    onClick = onRequestPermissions,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Grant Storage & Notification Permissions")
+                }
+            }
+
+            if (hasActiveOrPaused) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    GlassButton(
+                        onClick = onPauseAll,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Pause All")
+                    }
+                    GlassButton(
+                        onClick = onResumeAll,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Resume All")
+                    }
+                }
+            }
+        }
     }
 }

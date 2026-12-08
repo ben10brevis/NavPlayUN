@@ -297,6 +297,12 @@ private fun AccountSignInSignUpCard(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeServer by com.nuvio.app.core.network.ServerConfigurationRepository.active.collectAsStateWithLifecycle()
+    val cloudConfigured = AuthRepository.isCloudAuthConfigured()
+    var showServerSetup by rememberSaveable(cloudConfigured) { mutableStateOf(!cloudConfigured) }
+    var supabaseUrl by rememberSaveable { mutableStateOf(activeServer.backendUrl) }
+    var supabaseAnonKey by rememberSaveable { mutableStateOf(activeServer.publishableKey) }
+    var serverMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun submit() {
         if (isSubmitting) return
@@ -453,6 +459,84 @@ private fun AccountSignInSignUpCard(
                     },
                     fontWeight = FontWeight.SemiBold,
                 )
+            }
+
+            GlassChip(
+                label = if (showServerSetup) "Hide Supabase Server Setup" else "Supabase Server Credentials",
+                selected = showServerSetup,
+                onClick = { showServerSetup = !showServerSetup },
+            )
+
+            if (showServerSetup) {
+                Text(
+                    text = if (cloudConfigured) {
+                        "Connected Supabase: ${activeServer.backendUrl}"
+                    } else {
+                        "Supabase URL & Anon Key are required for cloud Sign In / Sign Up."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = supabaseUrl,
+                    onValueChange = {
+                        supabaseUrl = it
+                        serverMessage = null
+                    },
+                    label = { Text("Supabase URL (https://xxx.supabase.co)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = supabaseAnonKey,
+                    onValueChange = {
+                        supabaseAnonKey = it
+                        serverMessage = null
+                    },
+                    label = { Text("Supabase Anon / Publishable Key") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                serverMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                GlassButton(
+                    onClick = {
+                        val url = supabaseUrl.trim().trimEnd('/')
+                        val key = supabaseAnonKey.trim()
+                        if (!url.startsWith("https://") || key.isBlank()) {
+                            localError = "Enter a valid https:// Supabase URL and Anon Key."
+                            return@GlassButton
+                        }
+                        val saved = com.nuvio.app.core.network.ServerConfigurationRepository.saveCustom(
+                            com.nuvio.app.core.network.ServerConfiguration(
+                                backendUrl = url,
+                                publishableKey = key,
+                                capabilities = com.nuvio.app.core.network.ServerCapabilities(
+                                    emailPasswordAuth = true,
+                                    tvLogin = true,
+                                    watchParty = true,
+                                ),
+                                isCustom = true,
+                            ),
+                        )
+                        if (saved) {
+                            AuthRepository.reinitialize()
+                            localError = null
+                            serverMessage = "Supabase server saved! You can now Sign In or Sign Up."
+                            com.nuvio.app.core.ui.NuvioToastController.show("Supabase server connected")
+                        } else {
+                            localError = "Could not save server configuration."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Save & Connect Supabase", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

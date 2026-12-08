@@ -233,7 +233,7 @@ data class AppearanceSettings(
 
     // Home screen customization
     val defaultLandingTab: NavPlayLandingTab = NavPlayLandingTab.HOME,
-    val contentRegion: NavPlayContentRegion = NavPlayContentRegion.DEFAULT,
+    val contentRegion: NavPlayContentRegion = NavPlayContentRegion.PAN_INDIAN,
     val showHeroBanner: Boolean = true,
     val showContinueWatchingSection: Boolean = true,
     val homeSectionOrder: List<String> = emptyList(),

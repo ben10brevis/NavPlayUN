@@ -94,14 +94,16 @@ internal actual object DownloadsPlatformDownloader {
                 ?.name
                 ?.takeIf { it.isNotBlank() }
             ?: return null
-        val downloadsDir = File(context.filesDir, "downloads")
+        val downloadsDir = resolveAndroidDownloadsDirectory(context)
         val localFile = File(downloadsDir, fileName)
-        return localFile.takeIf { it.exists() }?.toURI()?.toString()
+        if (localFile.exists()) return localFile.toURI().toString()
+        val legacyFile = File(File(context.filesDir, "downloads"), fileName)
+        return legacyFile.takeIf { it.exists() }?.toURI()?.toString()
     }
 
     actual fun openDownloadsDirectory(): Boolean {
         val context = appContext ?: return false
-        val downloadsDir = File(context.filesDir, "downloads").apply { mkdirs() }
+        val downloadsDir = resolveAndroidDownloadsDirectory(context).apply { mkdirs() }
         val uri = runCatching {
             FileProvider.getUriForFile(
                 context,

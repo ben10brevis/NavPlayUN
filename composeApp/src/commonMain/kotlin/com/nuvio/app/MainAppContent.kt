@@ -1357,6 +1357,9 @@ internal fun MainAppContent(
                     LocalUseNativeNavigation provides useNativeNavigation,
                     LocalNativeNavigationBarHidden provides (currentRoute?.hidesNavigationBar == true),
                     LocalVerticalBarPadding provides if (drawsUnderVerticalBar) verticalBarPadding else PaddingValues(),
+                    com.nuvio.app.features.settings.LocalOpenDownloads provides {
+                        navController.navigate(DownloadsRoute(downloadsTitle))
+                    },
                 ) {
                 NavDisplay(
                     backStack = navBackStack,
@@ -2199,6 +2202,13 @@ internal fun MainAppContent(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .zIndex(15f),
+            )
+
+            val showOnboarding by com.nuvio.app.features.onboarding.NavPlayOnboardingController.visible.collectAsStateWithLifecycle()
+            com.nuvio.app.features.onboarding.NavPlayOnboardingOverlay(
+                visible = showOnboarding,
+                onDismiss = com.nuvio.app.features.onboarding.NavPlayOnboardingController::dismiss,
+                modifier = Modifier.zIndex(19f),
             )
 
             NuvioToastHost(

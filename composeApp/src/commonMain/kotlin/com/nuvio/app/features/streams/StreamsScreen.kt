@@ -1157,6 +1157,8 @@ private fun DownloadOptionsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
 
+    val downloadSettings by com.nuvio.app.features.downloads.DownloadSettingsRepository.state.collectAsStateWithLifecycle()
+
     NuvioModalBottomSheet(
         onDismissRequest = {
             coroutineScope.launch {
@@ -1174,7 +1176,7 @@ private fun DownloadOptionsSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = "Download Options",
@@ -1189,11 +1191,32 @@ private fun DownloadOptionsSheet(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (downloadSettings.askWhereToSave) {
+                    Text(
+                        text = "Save to:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.nuvio.app.features.downloads.DownloadSaveLocation.entries.forEach { loc ->
+                            com.nuvio.app.core.ui.glass.GlassChip(
+                                label = loc.displayName,
+                                selected = downloadSettings.saveLocation == loc,
+                                onClick = {
+                                    com.nuvio.app.features.downloads.DownloadSettingsRepository.update {
+                                        it.copy(saveLocation = loc)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
             }
             NuvioBottomSheetActionRow(
                 icon = Icons.Rounded.Download,
-                title = "Fast Download (In-App)",
+                title = "Fast Download (In-App • ${downloadSettings.parallelConnections}x)",
                 onClick = {
+                    com.nuvio.app.features.downloads.DownloadPermissionPlatform.requestPermissionsIfNeeded()
                     onFastInAppDownload(stream)
                     coroutineScope.launch {
                         dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)

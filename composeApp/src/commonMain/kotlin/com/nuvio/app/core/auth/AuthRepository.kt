@@ -1,6 +1,7 @@
 package com.nuvio.app.core.auth
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.storage.LocalAccountDataCleaner
 import io.github.jan.supabase.auth.auth
@@ -128,9 +129,22 @@ object AuthRepository {
         )
     }
 
+    fun isCloudAuthConfigured(): Boolean {
+        val config = ServerConfigurationRepository.active.value
+        val url = config.backendUrl.trim()
+        val key = config.publishableKey.trim()
+        return url.isNotBlank() &&
+            key.isNotBlank() &&
+            !url.contains("localhost", ignoreCase = true) &&
+            !url.contains("127.0.0.1")
+    }
+
     suspend fun signUpWithEmail(email: String, password: String): Result<Unit> = runCatching {
         _error.value = null
         _notice.value = null
+        if (!isCloudAuthConfigured()) {
+            error("Supabase server is not configured yet. Enter your Supabase URL & Anon Key in Account Server Setup, or use Continue Without Account.")
+        }
         val trimmedEmail = email.trim()
         SupabaseProvider.client.auth.signUpWith(Email) {
             this.email = trimmedEmail
@@ -161,6 +175,9 @@ object AuthRepository {
     suspend fun signInWithEmail(email: String, password: String): Result<Unit> = runCatching {
         _error.value = null
         _notice.value = null
+        if (!isCloudAuthConfigured()) {
+            error("Supabase server is not configured yet. Enter your Supabase URL & Anon Key in Account Server Setup, or use Continue Without Account.")
+        }
         val trimmedEmail = email.trim()
         SupabaseProvider.client.auth.signInWith(Email) {
             this.email = trimmedEmail
@@ -246,6 +263,7 @@ object AuthRepository {
         initialized = false
         validatedRemoteUserId = null
         _state.value = AuthState.Loading
+        scope.launch { SupabaseProvider.reset() }
         initialize()
     }
 

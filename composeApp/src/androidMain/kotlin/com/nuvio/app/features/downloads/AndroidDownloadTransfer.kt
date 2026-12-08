@@ -29,7 +29,6 @@ internal val downloadHttpClient = OkHttpClient.Builder()
 internal class DownloadHttpException(val statusCode: Int) : IOException("Download failed: HTTP $statusCode")
 
 private const val MULTI_CONN_MIN_BYTES = 4L * 1024L * 1024L
-private const val MULTI_CONN_SEGMENTS = 4
 private const val STREAM_BUFFER_BYTES = 256 * 1024
 
 internal suspend fun transferAndroidDownload(
@@ -180,13 +179,15 @@ private suspend fun tryParallelRangeDownload(
 
     val downloaded = AtomicLong(0L)
     val lastReportAt = AtomicLong(0L)
-    val chunkSize = totalBytes / MULTI_CONN_SEGMENTS
+    val segments = DownloadSettingsRepository.current.parallelConnections.coerceIn(1, 4)
+    if (segments <= 1) return false
+    val chunkSize = totalBytes / segments
 
     return runCatching {
         coroutineScope {
-            (0 until MULTI_CONN_SEGMENTS).map { index ->
+            (0 until segments).map { index ->
                 val start = index * chunkSize
-                val end = if (index == MULTI_CONN_SEGMENTS - 1) totalBytes - 1L else ((index + 1) * chunkSize) - 1L
+                val end = if (index == segments - 1) totalBytes - 1L else ((index + 1) * chunkSize) - 1L
                 async(Dispatchers.IO) {
                     val req = Request.Builder().url(item.sourceUrl).apply {
                         item.sourceHeaders.forEach { (key, value) ->

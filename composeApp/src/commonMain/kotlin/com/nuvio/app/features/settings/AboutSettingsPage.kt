@@ -48,6 +48,14 @@ internal fun LazyListScope.aboutSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                SettingsNavigationRow(
+                    title = "NavPlay App Guide (1/5 – 5/5)",
+                    description = "View where to find addons, downloads, regions, and features",
+                    icon = Icons.Rounded.Policy,
+                    isTablet = isTablet,
+                    onClick = { com.nuvio.app.features.onboarding.NavPlayOnboardingController.showGuide() },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
                 if (showSupportersContributorsPage) {
                     SettingsNavigationRow(
                         title = stringResource(Res.string.compose_settings_page_supporters_contributors),

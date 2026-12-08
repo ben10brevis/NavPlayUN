@@ -3,11 +3,15 @@ package com.nuvio.app.features.settings
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+internal val LocalOpenDownloads = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 internal fun LazyListScope.settingsRootContent(
     isTablet: Boolean,
@@ -77,6 +81,16 @@ internal fun LazyListScope.settingsRootContent(
                             isTablet = isTablet,
                             onPageClick = onPageClick,
                         )
+                        LocalOpenDownloads.current?.let { openDownloads ->
+                            SettingsGroupDivider(isTablet = isTablet)
+                            SettingsNavigationRow(
+                                title = "Downloads & Storage",
+                                description = "Manage active downloads, pause/resume, save folder & speed",
+                                icon = Icons.Rounded.Download,
+                                isTablet = isTablet,
+                                onClick = openDownloads,
+                            )
+                        }
                     }
                     SettingsCategory.Services -> {
                         SettingsPageRow(
