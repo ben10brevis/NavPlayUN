@@ -5,8 +5,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GRADLEW="$ROOT_DIR/gradlew"
 
-ANDROID_APP_ID="com.nuvio.app"
-ANDROID_ACTIVITY=".MainActivity"
+ANDROID_APP_ID="com.navplay.app.debug"
 IOS_PROJECT="$ROOT_DIR/iosApp/iosApp.xcodeproj"
 IOS_SCHEME="iosApp"
 IOS_DERIVED_DATA_BASE="$ROOT_DIR/build/ios-derived"
@@ -155,10 +154,10 @@ android_apk_path() {
 
   case "$flavor" in
     full)
-      echo "$ROOT_DIR/composeApp/build/outputs/apk/full/debug/composeApp-full-debug.apk"
+      echo "$ROOT_DIR/androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk"
       ;;
     playstore)
-      echo "$ROOT_DIR/composeApp/build/outputs/apk/playstore/debug/composeApp-playstore-debug.apk"
+      echo "$ROOT_DIR/androidApp/build/outputs/apk/playstore/debug/androidApp-playstore-debug.apk"
       ;;
   esac
 }
@@ -172,7 +171,7 @@ build_android_apk() {
   apk_path="$(android_apk_path "$flavor")"
 
   echo "Building Android $flavor debug APK..." >&2
-  "$GRADLEW" ":composeApp:assemble${flavor_task_part}Debug" >&2
+  "$GRADLEW" ":androidApp:assemble${flavor_task_part}Debug" >&2
 
   if [[ ! -f "$apk_path" ]]; then
     echo "Expected APK not found at: $apk_path" >&2
@@ -193,7 +192,7 @@ install_and_launch_android() {
     adb -s "$serial" install -r "$apk_path"
 
     echo "Launching app on $serial..."
-    adb -s "$serial" shell am start -n "$ANDROID_APP_ID/$ANDROID_ACTIVITY"
+    adb -s "$serial" shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$ANDROID_APP_ID"
   done
 }
 
