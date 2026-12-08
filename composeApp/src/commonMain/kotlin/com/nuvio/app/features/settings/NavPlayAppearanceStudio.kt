@@ -82,6 +82,23 @@ import com.nuvio.app.core.ui.nuvio
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private enum class AppearanceStudioCategory(val label: String) {
+    THEME("Theme"),
+    GLASS("Glass"),
+    MOTION("Motion"),
+    LAYOUT("Layout & Home"),
+    TEXT("Typography"),
+    PLAYER("Player"),
+    BACKUP("Backup"),
+    ALL("All"),
+}
+
+private object AppearanceStudioFilterState {
+    var selected by mutableStateOf(AppearanceStudioCategory.THEME)
+    fun isVisible(category: AppearanceStudioCategory): Boolean =
+        selected == AppearanceStudioCategory.ALL || selected == category
+}
+
 /**
  * NavPlay Appearance Studio sections injected inside [appearanceSettingsContent].
  * Updates [AppearanceSettingsRepository] directly so every screen reacts in real time.
@@ -91,8 +108,34 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
     isTablet: Boolean,
     onAmoledToggle: (Boolean) -> Unit,
 ) {
+    item(key = "navplay_studio_category_bar") {
+        SettingsSection(
+            title = "Appearance Categories",
+            isTablet = isTablet,
+        ) {
+            SettingsGroup(isTablet = isTablet) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppearanceStudioCategory.entries.forEach { category ->
+                        GlassChip(
+                            label = category.label,
+                            selected = AppearanceStudioFilterState.selected == category,
+                            onClick = { AppearanceStudioFilterState.selected = category },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     // 1. NavPlay Theme Mode & Accent Studio
     item(key = "navplay_studio_theme_accent") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.THEME)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "NavPlay Surface & Accent",
@@ -152,6 +195,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 2. Liquid Glass Studio
     item(key = "navplay_studio_liquid_glass") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.GLASS)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Liquid Glass Studio",
@@ -247,6 +291,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 3. Animations & Motion
     item(key = "navplay_studio_motion") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.MOTION)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Motion & Haptics",
@@ -333,6 +378,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 4. Layout & Navigation
     item(key = "navplay_studio_layout") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.LAYOUT)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Layout & Posters",
@@ -465,6 +511,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 5. Typography
     item(key = "navplay_studio_typography") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.TEXT)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Typography",
@@ -538,6 +585,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 6. Home Customization
     item(key = "navplay_studio_home") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.LAYOUT)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Home Experience",
@@ -614,6 +662,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 7. Player Visual Customization
     item(key = "navplay_studio_player") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.PLAYER)) return@item
         val settings = LocalAppearanceSettings.current
         SettingsSection(
             title = "Player Overlay Appearance",
@@ -718,6 +767,7 @@ internal fun LazyListScope.navPlayAppearanceStudioSections(
 
     // 8. Export / Import & Reset
     item(key = "navplay_studio_backup") {
+        if (!AppearanceStudioFilterState.isVisible(AppearanceStudioCategory.BACKUP)) return@item
         var showExportDialog by remember { mutableStateOf(false) }
         var showImportDialog by remember { mutableStateOf(false) }
         var showResetDialog by remember { mutableStateOf(false) }

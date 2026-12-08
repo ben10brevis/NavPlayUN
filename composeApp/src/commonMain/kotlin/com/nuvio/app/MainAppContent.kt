@@ -441,6 +441,7 @@ internal fun MainAppContent(
                 searchFocusRequestCount++
                 searchScrollToTopRequests.tryEmit(Unit)
             }
+            AppScreenTab.Downloads -> Unit
             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
         }
@@ -1527,7 +1528,17 @@ internal fun MainAppContent(
                                         activateTab(AppScreenTab.Settings)
                                     }
                                 },
-                                onDownloadsClick = { navController.navigate(DownloadsRoute(downloadsTitle)) },
+                                onDownloadsClick = { activateTab(AppScreenTab.Downloads) },
+                                onOpenDownload = ::openDownloadedItem,
+                                onOpenDownloadDetails = { item ->
+                                    navController.navigate(
+                                        DetailRoute(
+                                            type = item.parentMetaType,
+                                            id = item.parentMetaId,
+                                            title = item.title,
+                                        ),
+                                    )
+                                },
                                 onCalendarClick = { navController.navigate(CalendarRoute(calendarTitle)) },
                                 onContinueWatchingClick = onContinueWatchingClick,
                                 onContinueWatchingLongPress = onContinueWatchingLongPress,
@@ -2212,7 +2223,7 @@ internal fun MainAppContent(
                     when (step) {
                         0, 1 -> activateTab(AppScreenTab.Home)
                         2, 4 -> activateTab(AppScreenTab.Settings)
-                        3 -> activateTab(AppScreenTab.Library)
+                        3 -> activateTab(AppScreenTab.Downloads)
                     }
                 },
                 onStepAction = { step ->

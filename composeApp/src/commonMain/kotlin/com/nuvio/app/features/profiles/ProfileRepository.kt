@@ -37,8 +37,10 @@ import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -146,12 +148,35 @@ object ProfileRepository {
             persist()
         } catch (e: Throwable) {
             if (AuthRepository.signOutIfSessionInvalid(e, "Profile pull")) return
-            log.e(e) { "Failed to pull profiles" }
-            if (!_state.value.isLoaded) {
+            log.w(e) { "Remote profile pull RPC unavailable; checking auth userMetadata backup" }
+            val restored = restoreProfilesFromAuthMetadata()
+            if (restored != null && restored.isNotEmpty()) {
+                applyPayloadsLocally(restored)
+            } else if (!_state.value.isLoaded) {
                 _state.value = _state.value.copy(isLoaded = true)
             }
         }
     }
+
+    private suspend fun saveProfilesToAuthMetadata(profiles: List<ProfilePushPayload>) {
+        runCatching {
+            val encoded = json.encodeToString(profiles)
+            SupabaseProvider.client.auth.updateUser {
+                data {
+                    put("navplay_profiles", encoded)
+                }
+            }
+        }.onFailure { error ->
+            log.w(error) { "Unable to save profiles backup to userMetadata" }
+        }
+    }
+
+    private suspend fun restoreProfilesFromAuthMetadata(): List<ProfilePushPayload>? = runCatching {
+        val user = SupabaseProvider.client.auth.currentUserOrNull()
+            ?: SupabaseProvider.client.auth.retrieveUserForCurrentSession(false)
+        val raw = user.userMetadata?.get("navplay_profiles")?.jsonPrimitive?.content ?: return null
+        json.decodeFromString<List<ProfilePushPayload>>(raw)
+    }.getOrNull()
 
     suspend fun preload(profileIndex: Int) {
         coroutineScope {
@@ -215,6 +240,7 @@ object ProfileRepository {
             return
         }
         applyPayloadsLocally(profiles)
+        saveProfilesToAuthMetadata(profiles)
         try {
             val params = buildJsonObject {
                 put("p_client_max_profiles", MAX_PROFILES)

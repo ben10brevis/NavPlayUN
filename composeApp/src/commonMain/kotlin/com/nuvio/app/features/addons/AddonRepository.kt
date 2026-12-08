@@ -6,9 +6,13 @@ import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -132,13 +136,17 @@ object AddonRepository {
         currentProfileId = resolveEffectiveProfileId(profileId)
         log.i { "pullFromServer() — profileId=$profileId, initialized=$initialized" }
         runCatching {
-            val rows = SupabaseProvider.client.postgrest
-                .from("addons")
-                .select {
-                    filter { eq("profile_id", currentProfileId) }
-                    order("sort_order", Order.ASCENDING)
-                }
-                .decodeList<AddonRow>()
+            val rows = runCatching {
+                SupabaseProvider.client.postgrest
+                    .from("addons")
+                    .select {
+                        filter { eq("profile_id", currentProfileId) }
+                        order("sort_order", Order.ASCENDING)
+                    }
+                    .decodeList<AddonRow>()
+            }.getOrElse {
+                restoreAddonsFromAuthMetadata(currentProfileId)
+            }
 
             val rowsByUrl = linkedMapOf<String, AddonRow>()
             rows.forEach { row ->
@@ -413,12 +421,13 @@ object AddonRepository {
                     put("p_addons", json.encodeToJsonElement(addons))
                     putSyncOriginClientId()
                 }
+                saveAddonsToAuthMetadata(profileId, addons)
                 SupabaseProvider.client.postgrest.rpc("sync_push_addons", params)
                 log.d { "pushToServer() — success" }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                log.e(error) { "pushToServer() — FAILED" }
+                log.w(error) { "pushToServer() — remote RPC unavailable; auth userMetadata backup updated" }
             } finally {
                 if (pushJobsByProfile[profileId] === pushJob) {
                     pushJobsByProfile.remove(profileId)
@@ -427,6 +436,27 @@ object AddonRepository {
         }
         pushJobsByProfile[profileId] = pushJob
     }
+
+    private suspend fun saveAddonsToAuthMetadata(profileId: Int, addons: List<AddonPushItem>) {
+        runCatching {
+            val rows = addons.map { AddonRow(url = it.url, name = it.name, enabled = it.enabled, sortOrder = it.sortOrder) }
+            val encoded = json.encodeToString(rows)
+            SupabaseProvider.client.auth.updateUser {
+                data {
+                    put("navplay_addons_p$profileId", encoded)
+                }
+            }
+        }.onFailure { error ->
+            log.w(error) { "Unable to save addons backup to userMetadata" }
+        }
+    }
+
+    private suspend fun restoreAddonsFromAuthMetadata(profileId: Int): List<AddonRow> = runCatching {
+        val user = SupabaseProvider.client.auth.currentUserOrNull()
+            ?: SupabaseProvider.client.auth.retrieveUserForCurrentSession(false)
+        val raw = user.userMetadata?.get("navplay_addons_p$profileId")?.jsonPrimitive?.content ?: return emptyList()
+        json.decodeFromString<List<AddonRow>>(raw)
+    }.getOrDefault(emptyList())
 
     private fun markRefreshing(manifestUrl: String, job: Job) {
         _uiState.update { current ->

@@ -75,6 +75,8 @@ internal data class AppTabActions(
     val onCloudFilePlay: ((CloudLibraryItem, CloudLibraryFile) -> Unit)? = null,
     val onConnectCloudClick: (() -> Unit)? = null,
     val onDownloadsClick: () -> Unit = {},
+    val onOpenDownload: (com.nuvio.app.features.downloads.DownloadItem) -> Unit = {},
+    val onOpenDownloadDetails: (com.nuvio.app.features.downloads.DownloadItem) -> Unit = {},
     val onCalendarClick: () -> Unit = {},
     val onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     val onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -138,6 +140,14 @@ internal fun AppTabHost(
                     onPosterLongClick = actions.onPosterLongClick,
                     searchFocusRequestCount = state.searchFocusRequestCount,
                     scrollToTopRequests = requests.searchScrollToTopRequests,
+                )
+            }
+
+            AppScreenTab.Downloads -> {
+                com.nuvio.app.features.downloads.DownloadsScreen(
+                    onBack = {},
+                    onOpenDownload = actions.onOpenDownload,
+                    onOpenDetails = actions.onOpenDownloadDetails,
                 )
             }
 
