@@ -82,15 +82,10 @@ object AddonRepository {
         currentProfileId = effectiveProfileId
         log.d { "initialize() — loading local addons for profile $currentProfileId" }
 
-        val storedUrlsRaw = dedupeManifestUrls(AddonStorage.loadInstalledAddonUrls(currentProfileId))
-        val storedUrls = if (storedUrlsRaw.isEmpty() && !AddonStorage.hasSeededDefaultCatalogAddon(currentProfileId)) {
-            AddonStorage.markDefaultCatalogAddonSeeded(currentProfileId)
-            val seeded = listOf(DEFAULT_CATALOG_ADDON_URL)
-            AddonStorage.saveInstalledAddonUrls(currentProfileId, seeded)
-            seeded
-        } else {
-            storedUrlsRaw
-        }
+        val storedUrls = ensureDefaultCatalogAddon(
+            urls = AddonStorage.loadInstalledAddonUrls(currentProfileId),
+            profileId = currentProfileId,
+        )
         val enabledByUrl = loadLocalEnabledStates()
         log.d { "initialize() — local addon count: ${storedUrls.size}" }
         if (storedUrls.isEmpty()) return
@@ -156,8 +151,11 @@ object AddonRepository {
                 }
             }
 
-            val urls = rowsByUrl.keys.toList()
-            log.i { "pullFromServer() — server returned ${rows.size} addons" }
+            val urls = ensureDefaultCatalogAddon(
+                urls = rowsByUrl.keys.toList(),
+                profileId = currentProfileId,
+            )
+            log.i { "pullFromServer() — server returned ${rows.size} addons, effective=${urls.size}" }
             urls.forEachIndexed { i, u -> log.d { "  server[$i]: $u" } }
 
             val existingByUrl = _uiState.value.addons.associateBy(ManagedAddon::manifestUrl)
@@ -435,6 +433,24 @@ object AddonRepository {
             }
         }
         pushJobsByProfile[profileId] = pushJob
+    }
+
+    private fun ensureDefaultCatalogAddon(
+        urls: List<String>,
+        profileId: Int,
+    ): List<String> {
+        val deduped = dedupeManifestUrls(urls)
+        if (deduped.contains(DEFAULT_CATALOG_ADDON_URL)) {
+            AddonStorage.markDefaultCatalogAddonSeeded(profileId)
+            return deduped
+        }
+        if (!AddonStorage.hasSeededDefaultCatalogAddon(profileId) || deduped.isEmpty()) {
+            AddonStorage.markDefaultCatalogAddonSeeded(profileId)
+            val updated = listOf(DEFAULT_CATALOG_ADDON_URL) + deduped
+            AddonStorage.saveInstalledAddonUrls(profileId, updated)
+            return updated
+        }
+        return deduped
     }
 
     private suspend fun saveAddonsToAuthMetadata(profileId: Int, addons: List<AddonPushItem>) {
