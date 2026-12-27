@@ -1,17 +1,24 @@
 package com.nuvio.app.features.updater
 
 internal data class SemanticVersion(
-    val major: Long,
-    val minor: Long,
-    val patch: Long,
-    val build: Long = 0L,
-    val prerelease: List<String>
+    val numbers: List<Long>,
+    val prerelease: List<String>,
 ) : Comparable<SemanticVersion> {
+    constructor(
+        major: Long,
+        minor: Long,
+        patch: Long,
+        build: Long = 0L,
+        prerelease: List<String> = emptyList(),
+    ) : this(listOf(major, minor, patch, build), prerelease)
+
     override fun compareTo(other: SemanticVersion): Int {
-        compareValues(major, other.major).takeIf { it != 0 }?.let { return it }
-        compareValues(minor, other.minor).takeIf { it != 0 }?.let { return it }
-        compareValues(patch, other.patch).takeIf { it != 0 }?.let { return it }
-        compareValues(build, other.build).takeIf { it != 0 }?.let { return it }
+        val maxSegments = maxOf(numbers.size, other.numbers.size)
+        for (index in 0 until maxSegments) {
+            val left = numbers.getOrElse(index) { 0L }
+            val right = other.numbers.getOrElse(index) { 0L }
+            compareValues(left, right).takeIf { it != 0 }?.let { return it }
+        }
 
         if (prerelease.isEmpty() && other.prerelease.isEmpty()) return 0
         if (prerelease.isEmpty()) return 1
@@ -47,7 +54,7 @@ internal data class SemanticVersion(
 
 internal object VersionUtils {
     private val versionPattern = Regex(
-        "^(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?" +
+        "^(\\d+(?:\\.\\d+)+)" +
             "(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?" +
             "(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
     )
@@ -59,12 +66,12 @@ internal object VersionUtils {
 
     fun parse(raw: String?): SemanticVersion? {
         val match = versionPattern.matchEntire(normalize(raw)) ?: return null
+        val parsedNumbers = match.groupValues[1]
+            .split('.')
+            .map { part -> part.toLongOrNull() ?: return null }
         return SemanticVersion(
-            major = match.groupValues[1].toLongOrNull() ?: return null,
-            minor = match.groupValues[2].toLongOrNull() ?: return null,
-            patch = if (match.groupValues[3].isEmpty()) 0L else (match.groupValues[3].toLongOrNull() ?: return null),
-            build = if (match.groupValues[4].isEmpty()) 0L else (match.groupValues[4].toLongOrNull() ?: return null),
-            prerelease = match.groupValues[5]
+            numbers = parsedNumbers,
+            prerelease = match.groupValues[2]
                 .takeIf(String::isNotEmpty)
                 ?.split('.')
                 .orEmpty()

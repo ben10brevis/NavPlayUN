@@ -99,6 +99,23 @@ class AppUpdaterRepositoryTest {
         assertEquals(true, select(response, UpdateChannel.STABLE)?.isForced)
     }
 
+    @Test
+    fun fiveSegmentReleaseVersionsParseAndCompareCorrectly() {
+        val response = """{
+            "tag_name": "v2.1.6.3.2",
+            "assets": [
+                {"name": "NavPlay-v2.1.6.3.2-lite.apk", "browser_download_url": "https://example.com/lite.apk"},
+                {"name": "NavPlay-v2.1.6.3.2-universal.apk", "browser_download_url": "https://example.com/universal.apk"}
+            ]
+        }"""
+        val update = AppUpdaterRepository.selectUpdate(response, UpdateChannel.STABLE, listOf("arm64-v8a"), false)
+        assertEquals("v2.1.6.3.2", update?.tag)
+        assertEquals("NavPlay-v2.1.6.3.2-universal.apk", update?.assetName)
+        assertEquals(true, VersionUtils.isRemoteNewer("v2.1.6.3.2", "2.1.6.3.1"))
+        assertEquals(true, VersionUtils.isRemoteNewer("v2.1.6.3.1", "2.1.6.3"))
+        assertEquals(false, VersionUtils.isRemoteNewer("v2.1.6.3.2", "2.1.6.3.2"))
+    }
+
     private fun select(response: String, channel: UpdateChannel): AppUpdate? =
         AppUpdaterRepository.selectUpdate(response, channel, listOf("arm64-v8a"))
 }
