@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NavPlay — CinemaOS Source Selection Preview</title>
+<style>
+  :root {
+    --bg: #09090B;
+    --bg-elevated: #111113;
+    --bg-card: #18181B;
+    --bg-hover: #27272A;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #FAFAFA;
+    --text-muted: #A1A1AA;
+    --accent: #FAFAFA;
+    --on-accent: #09090B;
+    --party-green: #22C55E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #040406;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+    gap: 20px;
+  }
+  .toolbar {
+    width: 100%;
+    max-width: 980px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .toolbar-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: #D4D4D8;
+  }
+  .mode-bar { display: flex; gap: 8px; }
+  .mode-btn {
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  .layout-grid {
+    width: 100%;
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 840px) {
+    .layout-grid { grid-template-columns: 1fr; justify-items: center; }
+  }
+
+  /* Phone Frame */
+  .phone-frame {
+    width: 390px;
+    height: 800px;
+    background: var(--bg);
+    border-radius: 42px;
+    border: 3px solid #27272A;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.85);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Header */
+  .streams-header {
+    padding: 18px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .circle-btn {
+    width: 34px; height: 34px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hdr-title { min-width: 0; }
+  .hdr-title h2 { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-title p { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+
+  /* ProviderFilterRow */
+  .provider-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .provider-row::-webkit-scrollbar { display: none; }
+  .provider-chip {
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .provider-chip.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  /* Search & Filter Bar */
+  .filter-bar {
+    padding: 6px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-input {
+    width: 100%;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0 12px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .sub-filters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mini-pill {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mini-pill.active {
+    background: var(--bg-hover);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.28);
+  }
+
+  /* Stream Cards List */
+  .streams-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scrollbar-width: none;
+  }
+  .streams-list::-webkit-scrollbar { display: none; }
+
+  .stream-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .stream-card:hover { background: #1f1f23; border-color: rgba(255,255,255,0.18); }
+  .stream-card.current {
+    background: rgba(250, 250, 250, 0.08);
+    border-color: rgba(250, 250, 250, 0.45);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .stream-main { min-width: 0; flex: 1; }
+  .stream-source-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .party-tag {
+    color: #86EFAC;
+    background: rgba(34, 197, 94, 0.16);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+  }
+  .stream-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  /* CinemaOS MediaBadge Chips */
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .media-badge {
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .badge-quality {
+    background: var(--accent);
+    color: var(--on-accent);
+    border: 1px solid var(--accent);
+  }
+  .badge-accent {
+    background: rgba(250, 250, 250, 0.12);
+    border: 1px solid rgba(250, 250, 250, 0.42);
+    color: var(--text);
+  }
+  .badge-neutral {
+    background: transparent;
+    border: 1px solid rgba(161, 161, 170, 0.45);
+    color: var(--text);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .act-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .act-btn.play {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  /* Spec Panel */
+  .spec-panel {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .spec-panel h3 { font-size: 16px; font-weight: 700; }
+  .spec-panel p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .feature-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 13px;
+    color: #D4D4D8;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>CinemaOS Source Selection</span>
+      <span class="badge">Blackish Theme + Multi-Addon Support</span>
+    </div>
+    <div class="mode-bar">
+      <button class="mode-btn active" onclick="setMode('autoplay', this)">Direct Auto-Play (Default)</button>
+      <button class="mode-btn" onclick="setMode('player', this)">In-Player Switcher</button>
+      <button class="mode-btn" onclick="setMode('streams', this)">Manual Sources</button>
+    </div>
+  </div>
+
+  <div class="layout-grid">
+    <div class="phone-frame">
+      <div class="streams-header">
+        <div class="hdr-left">
+          <div class="circle-btn">←</div>
+          <div class="hdr-title">
+            <h2 id="hdrTitle">Ramayana: Rise of a Legend</h2>
+            <p id="hdrSub">Select a stream · 14 sources found</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <div class="circle-btn" title="Start Watch Party">👥</div>
+          <div class="circle-btn" title="Refresh">↻</div>
+        </div>
+      </div>
+
+      <!-- CinemaOS ProviderFilterRow -->
+      <div class="provider-row">
+        <div class="provider-chip active" onclick="filterProvider('all', this)">All</div>
+        <div class="provider-chip" onclick="filterProvider('cinemaos', this)">CinemaOS Native</div>
+        <div class="provider-chip" onclick="filterProvider('stremio', this)">Stremio · Torrentio</div>
+        <div class="provider-chip" onclick="filterProvider('nuvio', this)">Nuvio Plugins</div>
+        <div class="provider-chip" onclick="filterProvider('euthopiar', this)">Euthopiar</div>
+      </div>
+
+      <!-- Search + Compact Filter Bar -->
+      <div class="filter-bar">
+        <input id="searchBox" class="search-input" type="text" placeholder="Search sources (4K, HDR, Hindi, Multi-Audio)..." oninput="renderStreams()" />
+        <div class="sub-filters">
+          <div class="mini-pill active" onclick="filterQuality('all', this)">All Quality</div>
+          <div class="mini-pill" onclick="filterQuality('4K', this)">4K</div>
+          <div class="mini-pill" onclick="filterQuality('1080p', this)">1080p</div>
+          <div class="mini-pill">Audio ▾</div>
+          <div class="mini-pill">Best Match ▾</div>
+        </div>
+      </div>
+
+      <div id="streamsList" class="streams-list"></div>
+    </div>
+
+    <div class="spec-panel">
+      <h3>What's Adapted from CinemaOS</h3>
+      <p>Clean, high-contrast CinemaOS source cards (`StreamCard` + `PlayerSourceCard`) on the Blackish `#09090B` / `#18181B` palette—replacing heavy bluish containers with crisp `MediaBadge` chips.</p>
+      <div class="feature-item"><strong>1. CinemaOS MediaBadge Chips:</strong> Solid white `#FAFAFA` quality pill (`4K`, `1080p`), accent-outlined HDR/Atmos/Cached badges, and clean neutral codec/audio/size pills.</div>
+      <div class="feature-item"><strong>2. ProviderFilterRow:</strong> Fast horizontal chips for `All`, `CinemaOS Native`, `Stremio`, `Nuvio Plugins`, and `Euthopiar` sources with live search &amp; quality filters.</div>
+      <div class="feature-item"><strong>3. NavPlay Features Kept:</strong> Direct **Download** button on every stream card, **Watch Party** (`👥`) room share &amp; host-stream highlight, plus full Nuvio/Stremio/Euthopiar/CinemaOS addon support.</div>
+    </div>
+  </div>
+
+<script>
+  const streams = [
+    {
+      provider: 'cinemaos',
+      source: 'CinemaOS · CNCVerse',
+      title: 'Ramayana.2026.2160p.WEB-DL.HEVC.Multi-Audio.mkv',
+      quality: '4K',
+      accentBadges: ['Dolby Vision', 'Atmos', '⚡ Instant'],
+      neutralBadges: ['HEVC', 'Multi-Audio', '28.3 GB'],
+      isCurrent: true,
+      partyHost: true
+    },
+    {
+      provider: 'stremio',
+      source: 'Stremio · Torrentio RD',
+      title: 'Ramayana (2026) 4K HDR10+ Dual Audio [RD+]',
+      quality: '4K',
+      accentBadges: ['HDR10+', '⚡ Cached'],
+      neutralBadges: ['H.265', 'Hindi · English', '16.4 GB'],
+      isCurrent: false,
+      partyHost: false
+    },
+    {
+      provider: 'cinemaos',
+      source: 'CinemaOS · HdHub',
+      title: 'Ramayana.2026.1080p.WEB-DL.x264.Hindi-English.mp4',
+      quality: '1080p',
+      accentBadges: ['⚡ Instant'],
+      neutralBadges: ['AVC', 'MP4', '2.6 GB'],
+      isCurrent: false,
+      partyHost: false
+    },
+    {
+      provider: 'nuvio',
+      source: 'Nuvio Plugin · Vega',
+      title: 'Ramayana 1080p HLS Multi-Sub Stream',
+      quality: '1080p',
+      accentBadges: ['HLS'],
+      neutralBadges: ['AAC', 'Subtitles'],
+      isCurrent: false,
+      partyHost: false
+    },
+    {
+      provider: 'euthopiar',
+      source: 'Euthopiar · StreamFormat',
+      title: 'Ramayana [1080p • WEB-DL • Multi-Audio]',
+      quality: '1080p',
+      accentBadges: ['⚡ Fast'],
+      neutralBadges: ['HEVC', '3.1 GB'],
+      isCurrent: false,
+      partyHost: false
+    }
+  ];
+
+  let activeProvider = 'all';
+  let activeQuality = 'all';
+  let mode = 'autoplay';
+
+  function setMode(m, btn) {
+    mode = m;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('hdrSub').textContent =
+      m === 'autoplay'
+        ? 'CinemaOS Auto-Play · Picks best stream automatically'
+        : m === 'player'
+          ? 'In-player source switcher · Playing CNCVerse 4K'
+          : 'Select a stream · 14 sources found';
+    renderStreams();
+  }
+
+  function filterProvider(p, el) {
+    activeProvider = p;
+    document.querySelectorAll('.provider-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderStreams();
+  }
+
+  function filterQuality(q, el) {
+    activeQuality = q;
+    document.querySelectorAll('.mini-pill').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderStreams();
+  }
+
+  function renderStreams() {
+    const q = document.getElementById('searchBox').value.trim().toLowerCase();
+    const list = document.getElementById('streamsList');
+    if (mode === 'autoplay') {
+      list.innerHTML = `
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:24px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin-top:12px;">
+          <div style="width:52px;height:52px;border-radius:999px;border:3px solid rgba(250,250,250,0.18);border-top-color:#FAFAFA;"></div>
+          <div style="font-size:16px;font-weight:800;">Playing Best Stream Automatically</div>
+          <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">
+            CinemaOS auto-play skips manual source selection and launches playback directly with the highest-ranked source (CinemaOS Native → Stremio → Nuvio → Euthopiar).
+          </div>
+          <div style="width:100%;background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;padding:10px 12px;text-align:left;">
+            <div style="font-size:11px;color:var(--text-muted);font-weight:700;">SELECTED AUTOMATICALLY</div>
+            <div style="font-size:13px;font-weight:700;margin-top:3px;">CinemaOS · CNCVerse · 4K Dolby Vision</div>
+            <div style="font-size:11px;color:#86EFAC;margin-top:2px;">▶ Starting player directly (0 extra taps)</div>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);">Want to switch later? Tap <strong>Sources</strong> inside the CinemaOS player.</div>
+        </div>
+      `;
+      return;
+    }
+    const filtered = streams.filter(s => {
+      if (activeProvider !== 'all' && s.provider !== activeProvider) return false;
+      if (activeQuality !== 'all' && s.quality !== activeQuality) return false;
+      if (q && !(s.title + ' ' + s.source + ' ' + s.neutralBadges.join(' ')).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    list.innerHTML = filtered.map(s => `
+      <div class="stream-card ${mode === 'player' && s.isCurrent ? 'current' : ''}">
+        <div class="card-top">
+          <div class="stream-main">
+            <div class="stream-source-label">
+              <span>${s.source}</span>
+              ${s.partyHost ? '<span class="party-tag">Party Host</span>' : ''}
+              ${mode === 'player' && s.isCurrent ? '<span class="party-tag" style="background:rgba(250,250,250,0.18);color:#FAFAFA;">Current</span>' : ''}
+            </div>
+            <div class="stream-title">${s.title}</div>
+          </div>
+          <div class="card-actions">
+            <button class="act-btn" title="Download">⬇</button>
+            <button class="act-btn play" title="Play">▶</button>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="media-badge badge-quality">${s.quality}</span>
+          ${s.accentBadges.map(b => `<span class="media-badge badge-accent">${b}</span>`).join('')}
+          ${s.neutralBadges.map(b => `<span class="media-badge badge-neutral">${b}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderStreams();
+</script>
+</body>
+</html>
