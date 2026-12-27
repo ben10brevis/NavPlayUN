@@ -330,6 +330,22 @@ internal actual fun FloatingNavigationBar(
                             )
                         }
                     },
+                    contactProvider = {
+                        val w = outerBoxSizePx.width.toFloat().coerceAtLeast(1f)
+                        val h = outerBoxSizePx.height.toFloat().coerceAtLeast(1f)
+                        val count = orderedItems.size.coerceAtLeast(1)
+                        val t = expandFractionState.value.coerceIn(0f, 1f)
+                        val topInset = (h - collapsedHeightPx).coerceAtLeast(0f) * (1f - t)
+                        val sideInset = collapseShrinkInsetPx * (1f - t)
+                        val availW = (w - sideInset * 2f).coerceAtLeast(1f)
+                        val pos = unifiedMotion.frame.position.coerceIn(0f, (count - 1).toFloat())
+                        val cx = sideInset + ((pos + 0.5f) / count) * availW
+                        val cy = topInset + (h - topInset) * 0.5f
+                        Offset(cx, cy)
+                    },
+                    contactIntensityProvider = {
+                        (unifiedMotion.frame.lensLift * 0.65f).coerceIn(0f, 1f)
+                    },
                 )
 
                 Layout(
@@ -705,7 +721,24 @@ private fun JellyFloatingBarPill(
                             },
                     ) {
                         if (drawOwnGlass) {
-                            GlassBarSurface(hazeState, Modifier.matchParentSize(), glowStrength)
+                            var ownGlassSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+                            GlassBarSurface(
+                                hazeState = hazeState,
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .onSizeChanged { ownGlassSize = it },
+                                glowStrength = glowStrength,
+                                contactProvider = {
+                                    val count = items.size.coerceAtLeast(1)
+                                    val w = ownGlassSize.width.toFloat().coerceAtLeast(1f)
+                                    val h = ownGlassSize.height.toFloat().coerceAtLeast(1f)
+                                    val cx = ((motion.frame.position + 0.5f) / count) * w
+                                    Offset(cx, h * 0.5f)
+                                },
+                                contactIntensityProvider = {
+                                    (motion.frame.lensLift * 0.65f).coerceIn(0f, 1f)
+                                },
+                            )
                         }
                     }
                     val verticalOutsetProvider: () -> Float = {

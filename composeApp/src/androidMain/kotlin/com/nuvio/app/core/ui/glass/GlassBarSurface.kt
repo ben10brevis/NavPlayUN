@@ -62,6 +62,9 @@ private data class CachedLensKey(
     val glassStrength: Float,
     val dimAmount: Float,
     val blurRadiusPx: Float,
+    val contactX: Float = 0f,
+    val contactY: Float = 0f,
+    val contactIntensity: Float = 0f,
 )
 
 private class LensEffectCache(val shader: RuntimeShader) {
@@ -83,6 +86,8 @@ internal fun GlassBarSurface(
     radius2Dp: Dp? = null,
     blendKDp: Dp = 0.dp,
     morphGeometry: ((totalWidthPx: Float, totalHeightPx: Float, density: Float) -> GlassMorphGeometry)? = null,
+    contactProvider: (() -> Offset)? = null,
+    contactIntensityProvider: (() -> Float)? = null,
 ) {
     val appearance = LocalAppearanceSettings.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -128,6 +133,8 @@ internal fun GlassBarSurface(
             radius2Dp = radius2Dp,
             blendKDp = blendKDp,
             morphGeometry = morphGeometry,
+            contactProvider = contactProvider,
+            contactIntensityProvider = contactIntensityProvider,
         )
     } else {
         val fillAlpha = when {
@@ -255,6 +262,9 @@ private data class CachedActiveLensKey(
     val specStrength: Float,
     val glowArgb: Int,
     val isLightMode: Boolean,
+    val contactX: Float = 0f,
+    val contactY: Float = 0f,
+    val contactIntensity: Float = 0f,
 )
 
 private class ActiveLensEffectCache(val shader: RuntimeShader) {
@@ -273,6 +283,8 @@ internal fun Modifier.activeLiquidLensEffect(
     specStrength: Float,
     glowColor: Color,
     isLightMode: Boolean,
+    contactProvider: (() -> Offset)? = null,
+    contactIntensityProvider: (() -> Float)? = null,
 ): Modifier {
     if (!enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     val effectCache = remember { ActiveLensEffectCache(RuntimeShader(ActiveLensShader)) }
@@ -295,6 +307,12 @@ internal fun Modifier.activeLiquidLensEffect(
         val radius = cornerRadiusPxProvider(rect, density)
         val lift = liftAmountProvider().coerceIn(0f, 1f)
         val speed = travelSpeedProvider().coerceIn(-1f, 1f)
+        val contactIntensity = (contactIntensityProvider?.invoke() ?: (lift * 0.75f)).coerceIn(0f, 1f)
+        val contactOffset = if (contactIntensity > 0.001f) {
+            contactProvider?.invoke() ?: rect.center
+        } else {
+            Offset.Zero
+        }
         val key = CachedActiveLensKey(
             widthPx = w.roundToInt(),
             heightPx = h.roundToInt(),
@@ -310,6 +328,9 @@ internal fun Modifier.activeLiquidLensEffect(
             specStrength = (specStrength * 50f).roundToInt() / 50f,
             glowArgb = glowArgb,
             isLightMode = isLightMode,
+            contactX = (contactOffset.x * 0.5f).roundToInt() * 2f,
+            contactY = (contactOffset.y * 0.5f).roundToInt() * 2f,
+            contactIntensity = (contactIntensity * 25f).roundToInt() / 25f,
         )
         if (key != effectCache.lastKey || effectCache.lastEffect == null) {
             val shader = effectCache.shader
@@ -323,6 +344,7 @@ internal fun Modifier.activeLiquidLensEffect(
             shader.setFloatUniform("specStrength", specStrength)
             shader.setFloatUniform("glowColor", glowColor.red, glowColor.green, glowColor.blue, glowColor.alpha)
             shader.setFloatUniform("isLightMode", if (isLightMode) 1f else 0f)
+            shader.setFloatUniform("contact", key.contactX, key.contactY, key.contactIntensity, 0.25f)
             effectCache.lastKey = key
             effectCache.lastEffect = RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
         }
@@ -394,6 +416,8 @@ private fun RefractedGlassBar(
     radius2Dp: Dp?,
     blendKDp: Dp,
     morphGeometry: ((totalWidthPx: Float, totalHeightPx: Float, density: Float) -> GlassMorphGeometry)?,
+    contactProvider: (() -> Offset)?,
+    contactIntensityProvider: (() -> Float)?,
 ) {
     val effectCache = remember { LensEffectCache(RuntimeShader(GlassBarShader)) }
     val densityObj = LocalDensity.current
@@ -432,6 +456,12 @@ private fun RefractedGlassBar(
                 val resolvedShape2 = geom?.shape2 ?: shape2Rect
                 val resolvedRadius2Px = geom?.radius2Px ?: radius2Px
                 val resolvedBlendKPx = geom?.blendKPx ?: blendKPx
+                val contactIntensity = (contactIntensityProvider?.invoke() ?: 0f).coerceIn(0f, 1f)
+                val contactOffset = if (contactIntensity > 0.001f) {
+                    contactProvider?.invoke() ?: Offset.Zero
+                } else {
+                    Offset.Zero
+                }
                 val key = CachedLensKey(
                     widthPx = boxW.roundToInt(),
                     heightPx = boxH.roundToInt(),
@@ -449,6 +479,9 @@ private fun RefractedGlassBar(
                     glassStrength = (glassStrength * 50f).roundToInt() / 50f,
                     dimAmount = (dimAmount * 50f).roundToInt() / 50f,
                     blurRadiusPx = (with(densityObj) { blurRadiusDp.toPx() } * 2f).roundToInt() / 2f,
+                    contactX = (contactOffset.x * 0.5f).roundToInt() * 2f,
+                    contactY = (contactOffset.y * 0.5f).roundToInt() * 2f,
+                    contactIntensity = (contactIntensity * 25f).roundToInt() / 25f,
                 )
                 if (key != effectCache.lastKey || effectCache.lastEffect == null) {
                     val shader = effectCache.shader
@@ -478,6 +511,7 @@ private fun RefractedGlassBar(
                     shader.setFloatUniform("isLightMode", if (key.isLightMode) 1f else 0f)
                     shader.setFloatUniform("refractionStrength", key.refractionStrength)
                     shader.setFloatUniform("glassStrength", key.glassStrength)
+                    shader.setFloatUniform("contact", key.contactX, key.contactY, key.contactIntensity, 0.3f)
                     effectCache.lastKey = key
                     effectCache.lastEffect = RenderEffect.createRuntimeShaderEffect(shader, "backdrop").asComposeRenderEffect()
                 }
