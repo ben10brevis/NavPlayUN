@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NavPlay — CinemaOS Home View &amp; Blackish Theme Preview</title>
+<style>
+  :root {
+    --bg: #09090B;
+    --bg-elevated: #111113;
+    --bg-card: #18181B;
+    --bg-hover: #27272A;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #FAFAFA;
+    --text-muted: #A1A1AA;
+    --accent: #FAFAFA;
+    --on-accent: #09090B;
+    --nav-bg: rgba(24, 24, 27, 0.90);
+    --hero-tint: rgba(255, 255, 255, 0.06);
+  }
+  body.theme-bluish {
+    --bg: #0B0E14;
+    --bg-elevated: #141A24;
+    --bg-card: #161E2A;
+    --bg-hover: #172844;
+    --border: rgba(77, 227, 255, 0.16);
+    --text: #F8FAFC;
+    --text-muted: #94A3B8;
+    --accent: #3185F5;
+    --on-accent: #FFFFFF;
+    --nav-bg: rgba(14, 37, 68, 0.85);
+    --hero-tint: rgba(49, 133, 245, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #040406;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 40px;
+    gap: 20px;
+    transition: background 0.25s ease;
+  }
+
+  .toolbar {
+    width: 100%;
+    max-width: 980px;
+    background: #111113;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .toolbar-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #27272A;
+    color: #D4D4D8;
+  }
+  .switch-group {
+    display: flex;
+    gap: 8px;
+  }
+  .switch-btn {
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent;
+    color: #A1A1AA;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .switch-btn.active {
+    background: #FAFAFA;
+    color: #09090B;
+    border-color: #FAFAFA;
+  }
+
+  .layout-grid {
+    width: 100%;
+    max-width: 980px;
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 840px) {
+    .layout-grid { grid-template-columns: 1fr; justify-items: center; }
+  }
+
+  /* Phone Preview */
+  .phone-frame {
+    width: 390px;
+    height: 800px;
+    background: var(--bg);
+    border-radius: 42px;
+    border: 3px solid #27272A;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.85);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s ease;
+  }
+  .phone-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 92px;
+    scrollbar-width: none;
+  }
+  .phone-scroll::-webkit-scrollbar { display: none; }
+
+  /* Full-bleed CinemaOS Hero */
+  .hero-wrap {
+    position: relative;
+    height: 455px;
+    background:
+      linear-gradient(to top, var(--bg) 4%, rgba(0,0,0,0.45) 48%, rgba(0,0,0,0.28) 100%),
+      radial-gradient(circle at 55% 24%, var(--hero-tint), transparent 60%),
+      linear-gradient(155deg, #27272A 0%, #141417 55%, var(--bg) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 16px 18px;
+  }
+  .top-overlay-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 2;
+  }
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .brand-lockup span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: rgba(0,0,0,0.45);
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .top-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .circle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(24, 24, 27, 0.72);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+  }
+
+  .hero-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 9px;
+  }
+  .hero-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .hero-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .imdb-pill {
+    background: rgba(250, 204, 21, 0.16);
+    color: #FDE047;
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .hero-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .cta-play {
+    flex: 1;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border: none;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .cta-pill {
+    height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .pager-dots {
+    display: flex;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.28);
+  }
+  .dot.active { width: 18px; background: var(--accent); }
+
+  /* Sections */
+  .section-hdr {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-hdr h2 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .section-hdr span {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  /* Continue Watching 16:9 Landscape Cards */
+  .cw-row {
+    display: flex;
+    gap: 11px;
+    padding: 0 16px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cw-card {
+    min-width: 196px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .cw-thumb {
+    height: 108px;
+    background: linear-gradient(145deg, var(--bg-hover), var(--bg-elevated));
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .cw-progress-bg {
+    height: 3px;
+    background: rgba(255,255,255,0.14);
+    width: 100%;
+  }
+  .cw-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 44%;
+  }
+  .cw-meta {
+    padding: 8px 10px;
+  }
+  .cw-meta strong { font-size: 12px; display: block; }
+  .cw-meta small { font-size: 11px; color: var(--text-muted); }
+
+  /* Poster Rows */
+  .poster-row {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .poster-card {
+    min-width: 108px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .poster-art {
+    width: 108px;
+    height: 158px;
+    border-radius: 12px;
+    background: linear-gradient(160deg, var(--bg-hover), var(--bg-card));
+    border: 1px solid var(--border);
+    position: relative;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .poster-badge {
+    align-self: flex-start;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.68);
+    border: 1px solid var(--border);
+  }
+  .poster-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Floating Bottom Navbar */
+  .floating-nav {
+    position: absolute;
+    bottom: 14px; left: 16px; right: 16px;
+    height: 58px;
+    background: var(--nav-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    backdrop-filter: blur(18px);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px;
+  }
+  .nav-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .nav-pill.active {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  /* Spec Panel */
+  .spec-panel {
+    background: #111113;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .spec-panel h3 { font-size: 16px; font-weight: 700; }
+  .spec-panel p { font-size: 13px; color: #A1A1AA; line-height: 1.5; }
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .swatch {
+    background: #18181B;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .swatch-dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.18);
+    flex-shrink: 0;
+  }
+  .swatch-info strong { font-size: 12px; display: block; }
+  .swatch-info small { font-size: 11px; color: #A1A1AA; font-family: monospace; }
+  .feature-list {
+    display: flex; flex-direction: column; gap: 8px;
+    font-size: 13px; color: #D4D4D8;
+  }
+  .feature-item {
+    background: #18181B;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <span>NavPlay Home &amp; Theme Renovation</span>
+      <span class="badge">CinemaOS Home + Blackish Zinc Palette</span>
+    </div>
+    <div class="switch-group">
+      <button class="switch-btn active" onclick="setTheme('blackish', this)">CinemaOS Blackish (New)</button>
+      <button class="switch-btn" onclick="setTheme('bluish', this)">Current Bluish</button>
+    </div>
+  </div>
+
+  <div class="layout-grid">
+    <!-- PHONE MOCKUP -->
+    <div class="phone-frame">
+      <div class="phone-scroll">
+        <div class="hero-wrap">
+          <div class="top-overlay-bar">
+            <div class="brand-lockup">NavPlay <span>CinemaOS</span></div>
+            <div class="top-actions">
+              <div class="circle-btn" title="Watch Party">👥</div>
+              <div class="circle-btn" title="Search">🔍</div>
+              <div class="circle-btn" title="Profile">👤</div>
+            </div>
+          </div>
+
+          <div class="hero-bottom">
+            <div class="hero-title">Dune: Messiah</div>
+            <div class="hero-meta-row">
+              <span class="imdb-pill">IMDb 8.4</span>
+              <span>2026</span>
+              <span>•</span>
+              <span>Sci-Fi · Adventure</span>
+            </div>
+            <div class="hero-cta-row">
+              <button class="cta-play">▶ Play</button>
+              <button class="cta-pill">👥 Party</button>
+              <button class="cta-pill">ℹ</button>
+            </div>
+            <div class="pager-dots">
+              <div class="dot active"></div>
+              <div class="dot"></div>
+              <div class="dot"></div>
+              <div class="dot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <h2>Continue Watching</h2>
+          <span>4 titles</span>
+        </div>
+        <div class="cw-row">
+          <div class="cw-card">
+            <div class="cw-thumb">
+              <span>S4 · E7</span>
+              <span style="color:var(--text-muted);">39m left</span>
+            </div>
+            <div class="cw-progress-bg"><div class="cw-progress-fill"></div></div>
+            <div class="cw-meta">
+              <strong>Stranger Things</strong>
+              <small>The Massacre at Hawkins Lab</small>
+            </div>
+          </div>
+          <div class="cw-card">
+            <div class="cw-thumb">
+              <span>Movie</span>
+              <span style="color:var(--text-muted);">1h 18m left</span>
+            </div>
+            <div class="cw-progress-bg"><div class="cw-progress-fill" style="width:61%;"></div></div>
+            <div class="cw-meta">
+              <strong>Ramayana</strong>
+              <small>Rise of a Legend</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <h2>Top 10 Movies Today</h2>
+          <span>See all</span>
+        </div>
+        <div class="poster-row">
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">#1</span><span style="font-size:10px;color:var(--text-muted);">★ 8.6</span></div>
+            <div class="poster-title">King</div>
+          </div>
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">#2</span><span style="font-size:10px;color:var(--text-muted);">★ 8.1</span></div>
+            <div class="poster-title">Ramayana</div>
+          </div>
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">#3</span><span style="font-size:10px;color:var(--text-muted);">★ 7.9</span></div>
+            <div class="poster-title">Chor Nikal Ke Bhaga 2</div>
+          </div>
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">#4</span><span style="font-size:10px;color:var(--text-muted);">★ 8.0</span></div>
+            <div class="poster-title">Hail Mary</div>
+          </div>
+        </div>
+
+        <div class="section-hdr">
+          <h2>Trending Series</h2>
+          <span>See all</span>
+        </div>
+        <div class="poster-row">
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">HD</span></div>
+            <div class="poster-title">Severance</div>
+          </div>
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">4K</span></div>
+            <div class="poster-title">The Last of Us</div>
+          </div>
+          <div class="poster-card">
+            <div class="poster-art"><span class="poster-badge">4K</span></div>
+            <div class="poster-title">Andor</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="floating-nav">
+        <div class="nav-pill active">🏠<span>Home</span></div>
+        <div class="nav-pill">📺<span>Live TV</span></div>
+        <div class="nav-pill">⬇<span>Downloads</span></div>
+        <div class="nav-pill">👤<span>My Space</span></div>
+        <div class="nav-pill">🔍<span>Search</span></div>
+      </div>
+    </div>
+
+    <!-- THEME & LAYOUT NOTES -->
+    <div class="spec-panel">
+      <h3>Blackish Theme Tokens (CinemaOS Palette)</h3>
+      <p>Replaces the navy/slate-blue tint across backgrounds, cards, modals, and the floating navbar with CinemaOS's neutral zinc-black surfaces and crisp white accent.</p>
+      <div class="swatch-grid">
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#09090B;"></div>
+          <div class="swatch-info"><strong>Background</strong><small>#09090B</small></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#111113;"></div>
+          <div class="swatch-info"><strong>Elevated</strong><small>#111113</small></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#18181B;"></div>
+          <div class="swatch-info"><strong>Card Surface</strong><small>#18181B</small></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#27272A;"></div>
+          <div class="swatch-info"><strong>Hover / Pill</strong><small>#27272A</small></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#FAFAFA;"></div>
+          <div class="swatch-info"><strong>Primary Accent</strong><small>#FAFAFA</small></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-dot" style="background:#A1A1AA;"></div>
+          <div class="swatch-info"><strong>Muted Text</strong><small>#A1A1AA</small></div>
+        </div>
+      </div>
+
+      <h3>What Changes in NavPlay</h3>
+      <div class="feature-list">
+        <div class="feature-item"><strong>CinemaOS Home View:</strong> Full-bleed centered hero with IMDb + genre row, crisp Play / Party / Info pills, 16:9 Continue Watching cards, and clean 2:3 poster rails.</div>
+        <div class="feature-item"><strong>Default Blackish Theme:</strong> Default palette switched from bluish (`#0B0E14` / `#3185F5`) to CinemaOS Blackish (`#09090B` / `#18181B` / `#FAFAFA`), including dark-zinc floating navbar &amp; glass surfaces.</div>
+        <div class="feature-item"><strong>Preserved NavPlay Features:</strong> Watch Party (Mic + Video), Downloads, Live TV/Cricket, NavCode, Nuvio/Stremio/Euthopiar addons &amp; plugins all stay intact.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  function setTheme(mode, btn) {
+    document.body.classList.toggle('theme-bluish', mode === 'bluish');
+    document.querySelectorAll('.switch-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

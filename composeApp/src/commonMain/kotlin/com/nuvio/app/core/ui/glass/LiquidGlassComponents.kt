@@ -25,7 +25,7 @@ object LiquidGlassColors {
     val Background = Color(0xFF08090D)
     val SurfaceElevated = Color(0xFF101116)
     val SurfaceCard = Color(0xFF171920)
-    val SurfaceNav = Color(0xFF0B0D13)
+    val SurfaceNav = Color(0xFF111113)
     val Accent = Color(0xFF2B7FFF)
     val AccentBright = Color(0xFF38BDF8)
     val AccentSecondary = Color(0xFF6B5BFF)

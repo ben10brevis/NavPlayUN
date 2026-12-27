@@ -543,7 +543,7 @@ private fun OnboardingWelcomeStep(
             // Optical Sapphire Liquid Glass Google Sign-In Pill
             GlassSurface(
                 shape = CircleShape,
-                tintColor = Color(0xFF0E2544),
+                tintColor = Color(0xFF18181B),
                 tintAlpha = 0.64f,
                 useBackdropBlur = true,
                 modifier = Modifier

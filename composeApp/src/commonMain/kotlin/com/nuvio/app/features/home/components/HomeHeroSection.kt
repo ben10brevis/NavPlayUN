@@ -244,409 +244,228 @@ fun HomeHeroSection(
         }
 
         if (!layout.isTablet) {
-            // === MOBILE: JioHotstar-inspired Stacked Vertical Rounded Card-Deck Hero ===
-            val cardHeight = layout.heroHeight.coerceIn(400.dp, 500.dp)
-            val topHeaderClearance = statusBarTopPadding + 62.dp
+            // === MOBILE: CinemaOS Full-Bleed Edge-to-Edge Blackish Hero ===
+            val heroHeight = layout.heroHeight.coerceIn(420.dp, 540.dp)
             val appearance = LocalAppearanceSettings.current
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(heroHeight)
                     .background(NavPlayOttColors.Background)
-                    .padding(bottom = 14.dp),
+                    .clipToBounds(),
             ) {
-                // Soft ambient artwork wash behind the twin top pills & card deck
-                val ambientUrl = currentItem.banner ?: currentItem.poster
-                if (!ambientUrl.isNullOrBlank()) {
-                    val ambientPlatformContext = coil3.compose.LocalPlatformContext.current
-                    val ambientRequest = remember(ambientUrl, ambientPlatformContext) {
-                        coil3.request.ImageRequest.Builder(ambientPlatformContext)
-                            .data(ambientUrl)
-                            .size(48, 48)
-                            .precision(coil3.size.Precision.INEXACT)
-                            .build()
-                    }
-                    AsyncImage(
-                        model = ambientRequest,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(topHeaderClearance + cardHeight * 0.60f)
-                            .blur(16.dp)
-                            .alpha(0.32f),
-                    )
+                HorizontalPager(
+                    state = pagerState,
+                    userScrollEnabled = items.size > 1,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    val item = items[page % items.size]
+                    val backdropUrl = item.banner ?: item.poster
+                    val backdropFocus = rememberBackdropFocusState(backdropUrl)
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(topHeaderClearance + cardHeight * 0.65f)
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0.0f to Color(0xFF0A0D1C).copy(alpha = 0.55f),
-                                        0.55f to NavPlayOttColors.Background.copy(alpha = 0.72f),
-                                        1.0f to NavPlayOttColors.Background,
-                                    ),
-                                ),
-                            ),
-                    )
+                            .fillMaxSize()
+                            .liquidTouch(
+                                enabled = onItemClick != null,
+                                maxTiltDegrees = 0f,
+                                maxShiftPx = 0f,
+                                showWave = false,
+                            ) {
+                                onItemClick?.invoke(item)
+                            },
+                    ) {
+                        AsyncImage(
+                            model = backdropUrl,
+                            contentDescription = item.name,
+                            contentScale = ContentScale.Crop,
+                            alignment = backdropFocus.focusedAlignment(Alignment.TopCenter),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = backdropFocus.revealAlpha
+                                },
+                            onSuccess = { state -> backdropFocus.onImageLoaded(state.result.image) },
+                            onError = { backdropFocus.onImageFailed() },
+                        )
+                    }
                 }
 
+                // CinemaOS blackish vertical vignette fading seamlessly into #09090B
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to NavPlayOttColors.Background.copy(alpha = 0.42f),
+                                    0.35f to Color.Transparent,
+                                    0.65f to NavPlayOttColors.Background.copy(alpha = 0.68f),
+                                    0.88f to NavPlayOttColors.Background.copy(alpha = 0.94f),
+                                    1.0f to NavPlayOttColors.Background,
+                                ),
+                            ),
+                        ),
+                )
+
+                val isSaved = isItemSaved(currentItem)
                 Column(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(top = topHeaderClearance),
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    // Full-width centered Liquid Glass Hero card (matching renovated Home preview)
-                    val primaryCardWidth = containerMaxWidth - 28.dp
-                    Box(
+                    var logoFailed by remember(currentItem.stableKey()) { mutableStateOf(false) }
+                    val logoUrl = currentItem.logo?.takeIf { it.isNotBlank() }
+                    if (logoUrl != null && !logoFailed) {
+                        AsyncImage(
+                            model = logoUrl,
+                            contentDescription = currentItem.name,
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth(0.68f)
+                                .height(56.dp),
+                            onError = { logoFailed = true },
+                        )
+                    } else {
+                        Text(
+                            text = currentItem.name,
+                            fontSize = 28.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.Black,
+                            color = NavPlayOttColors.TextPrimary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val rating = currentItem.imdbRating?.takeIf { it.isNotBlank() && appearance.showRatings }
+                        if (rating != null) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFFF5C518).copy(alpha = 0.18f))
+                                    .border(0.8.dp, Color(0xFFF5C518).copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = "IMDb $rating",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFFDE047),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        val metaParts = buildList {
+                            currentItem.releaseInfo?.take(4)?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            add(currentItem.type.replaceFirstChar { it.uppercase() })
+                            currentItem.genres.take(2).filter { it.isNotBlank() }.forEach { add(it) }
+                        }
+                        Text(
+                            text = metaParts.joinToString(" · "),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = NavPlayOttColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp)
-                            .height(cardHeight),
+                            .padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val anchorPage = pagerState.currentPage
-                        val offsetFraction = pagerState.currentPageOffsetFraction
-                        val maxPage = (pagerState.pageCount - 1).coerceAtLeast(0)
-                        val visibleDeckPages = if (abs(offsetFraction) < 0.005f) {
-                            listOf(anchorPage.coerceIn(0, maxPage))
-                        } else {
-                            listOf(1, -1, 0)
-                                .map { delta -> (anchorPage + delta).coerceIn(0, maxPage) }
-                                .distinct()
-                        }
-
-                        visibleDeckPages.forEach { targetPage ->
-                            key(targetPage) {
-                                val item = items[targetPage % items.size]
-                                val rel = (targetPage - anchorPage).toFloat() - offsetFraction
-                                val cardShape = RoundedCornerShape(NavPlayOttDimens.HeroCornerRadius)
-                                val cardScaleY = if (rel <= 0f) {
-                                    (1f + rel * 0.06f).coerceIn(0.90f, 1f)
-                                } else {
-                                    (1f - rel * 0.08f).coerceIn(0.80f, 1f)
-                                }
-                                val shiftPx = if (rel <= 0f) {
-                                    rel * heroWidthPx * 0.85f
-                                } else {
-                                    with(density) { (rel * 15f).dp.toPx() }
-                                }
-                                val cardAlpha = if (rel <= 0f) {
-                                    (1f + rel * 0.9f).coerceIn(0f, 1f)
-                                } else {
-                                    (1f - rel * 0.22f).coerceIn(0f, 1f)
-                                }
-                                val cardRotation = if (rel < 0f) (rel * 2.5f).coerceIn(-3f, 0f) else 0f
-                                val artworkUrl = item.poster ?: item.banner
-                                val isSaved = isItemSaved(item)
-                                val isFront = abs(rel) < 0.45f
-                                val zOrder = if (rel < 0f) 4f else (3f - rel.coerceIn(0f, 3f))
-
-                                Box(
-                                    modifier = Modifier
-                                        .width(primaryCardWidth)
-                                        .height(cardHeight)
-                                        .align(Alignment.CenterStart)
-                                        .zIndex(zOrder)
-                                        .graphicsLayer {
-                                            translationX = shiftPx
-                                            scaleY = cardScaleY
-                                            alpha = cardAlpha
-                                            rotationZ = cardRotation
-                                            if (heroAppearance.home3dScrollDepthEnabled && heroAppearance.animationsEnabled) {
-                                                rotationY = (-rel * 12f).coerceIn(-18f, 18f)
-                                                cameraDistance = 12f * density.density
-                                            }
-                                        }
-                                        .clip(cardShape)
-                                    .background(NavPlayOttColors.Card)
-                                    .border(
-                                        BorderStroke(
-                                            width = if (isFront) 0.9.dp else 0.5.dp,
-                                            color = Color.White.copy(alpha = if (isFront) 0.16f else 0.08f),
-                                        ),
-                                        cardShape,
-                                    ),
-                            ) {
-                                AsyncImage(
-                                    model = artworkUrl,
-                                    contentDescription = item.name,
-                                    contentScale = ContentScale.Crop,
-                                    alignment = Alignment.TopCenter,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-
-                                // Top-left Liquid Glass IMDb + Genre badges (matching renovated preview)
-                                Row(
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    val rating = item.imdbRating?.takeIf { it.isNotBlank() && appearance.showRatings }
-                                    if (rating != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(Color(0xFFF5C518))
-                                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                                        ) {
-                                            Text(
-                                                text = "IMDb $rating",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color(0xFF0A0A0F),
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                    val badgeLabel = item.genres.firstOrNull()?.takeIf { it.isNotBlank() }
-                                        ?: item.releaseInfo?.take(4)?.takeIf { it.isNotBlank() }
-                                        ?: item.type.replaceFirstChar { it.uppercase() }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(Color.Black.copy(alpha = 0.42f))
-                                            .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                                    ) {
-                                        Text(
-                                            text = badgeLabel.uppercase(),
-                                            fontSize = 10.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-
-                                // Top-right subtle NavPlay watermark
-                                OttBrandWatermark(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(14.dp),
-                                    alpha = 0.54f,
-                                    iconSize = 14.dp,
-                                )
-
-                                // Bottom gradient scrim for crisp title/metadata legibility
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(cardHeight * 0.50f)
-                                        .align(Alignment.BottomCenter)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colorStops = arrayOf(
-                                                    0.0f to Color.Transparent,
-                                                    0.42f to Color(0x9906080E),
-                                                    0.78f to Color(0xDC06080E),
-                                                    1.0f to Color(0xF506080E),
-                                                ),
-                                            ),
-                                        ),
-                                )
-
-                                if (isFront) {
-                                    Column(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        var logoFailed by remember(item.stableKey()) { mutableStateOf(false) }
-                                        val logoUrl = item.logo?.takeIf { it.isNotBlank() }
-                                        if (logoUrl != null && !logoFailed) {
-                                            AsyncImage(
-                                                model = logoUrl,
-                                                contentDescription = item.name,
-                                                contentScale = ContentScale.Fit,
-                                                alignment = Alignment.CenterStart,
-                                                modifier = Modifier
-                                                    .fillMaxWidth(0.76f)
-                                                    .height(50.dp),
-                                                onError = { logoFailed = true },
-                                            )
-                                        } else {
-                                            Text(
-                                                text = item.name,
-                                                fontSize = 25.sp,
-                                                lineHeight = 28.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-
-                                        val metaParts = buildList {
-                                            item.releaseInfo?.take(4)?.takeIf { it.isNotBlank() }?.let { add(it) }
-                                            add(item.type.replaceFirstChar { it.uppercase() })
-                                            item.genres.firstOrNull()?.takeIf { it.isNotBlank() }?.let { add(it) }
-                                        }
-                                        Text(
-                                            text = metaParts.joinToString(" · "),
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = Color.White.copy(alpha = 0.82f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            // Primary White Crystal Pill: Watch Now
-                                            Row(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(44.dp)
-                                                    .clip(CircleShape)
-                                                    .background(
-                                                        Brush.verticalGradient(
-                                                            listOf(
-                                                                Color.White,
-                                                                Color(0xFFE6F4FF),
-                                                            ),
-                                                        ),
-                                                    )
-                                                    .border(1.dp, Color.White.copy(alpha = 0.9f), CircleShape)
-                                                    .liquidTouch(enabled = onItemClick != null) {
-                                                        onItemClick?.invoke(item)
-                                                    },
-                                                horizontalArrangement = Arrangement.Center,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.PlayArrow,
-                                                    contentDescription = "Watch Now",
-                                                    tint = Color(0xFF0A0E17),
-                                                    modifier = Modifier.size(22.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(5.dp))
-                                                Text(
-                                                    text = "Watch Now",
-                                                    fontSize = 13.5.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = Color(0xFF0A0E17),
-                                                )
-                                            }
-
-                                            // Watchlist Liquid Glass Orb
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color.White.copy(alpha = 0.14f))
-                                                    .border(
-                                                        1.dp,
-                                                        if (isSaved) NavPlayOttColors.BrandCyan else Color.White.copy(alpha = 0.30f),
-                                                        CircleShape,
-                                                    )
-                                                    .liquidTouch(enabled = onAddClick != null || onItemClick != null) {
-                                                        (onAddClick ?: onItemClick)?.invoke(item)
-                                                    },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (isSaved) Icons.Rounded.Check else Icons.Rounded.Add,
-                                                    contentDescription = if (isSaved) "In Watchlist" else "Add to Watchlist",
-                                                    tint = if (isSaved) NavPlayOttColors.BrandCyan else Color.White,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                            }
-
-                                            // Info Liquid Glass Orb
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(44.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color.White.copy(alpha = 0.14f))
-                                                    .border(1.dp, Color.White.copy(alpha = 0.30f), CircleShape)
-                                                    .liquidTouch(enabled = onItemClick != null) {
-                                                        onItemClick?.invoke(item)
-                                                    },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Info,
-                                                    contentDescription = "Details",
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(19.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        }
-
-                        // Native HorizontalPager overlay for reliable swipe + tap + button handling
-                        HorizontalPager(
-                            state = pagerState,
-                            userScrollEnabled = items.size > 1,
+                        // CinemaOS crisp white primary Play pill
+                        Row(
                             modifier = Modifier
-                                .matchParentSize()
-                                .zIndex(10f),
-                        ) { page ->
-                            val pageItem = items[page % items.size]
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(primaryCardWidth)
-                                        .height(cardHeight)
-                                        .align(Alignment.CenterStart)
-                                        .liquidTouch(
-                                            enabled = onItemClick != null,
-                                            maxTiltDegrees = 0f,
-                                            maxShiftPx = 0f,
-                                            showWave = false,
-                                        ) {
-                                            onItemClick?.invoke(pageItem)
-                                        },
-                                ) {
-                                    // Transparent tap hitboxes for Watchlist + Play aligned to front card
-                                    Column(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(end = 16.dp, bottom = 16.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(44.dp)
-                                                .clip(CircleShape)
-                                                .liquidTouch(enabled = onAddClick != null || onItemClick != null) {
-                                                    (onAddClick ?: onItemClick)?.invoke(pageItem)
-                                                },
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(52.dp)
-                                                .clip(CircleShape)
-                                                .liquidTouch(enabled = onItemClick != null) {
-                                                    onItemClick?.invoke(pageItem)
-                                                },
-                                        )
-                                    }
-                                }
-                            }
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(CircleShape)
+                                .background(NavPlayOttColors.BrandBlue)
+                                .liquidTouch(enabled = onItemClick != null) {
+                                    onItemClick?.invoke(currentItem)
+                                },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = "Play",
+                                tint = Color(0xFF09090B),
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Play",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF09090B),
+                            )
+                        }
+
+                        // Watchlist pill
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(NavPlayOttColors.Card.copy(alpha = 0.85f))
+                                .border(
+                                    1.dp,
+                                    if (isSaved) NavPlayOttColors.BrandBlue else Color.White.copy(alpha = 0.16f),
+                                    CircleShape,
+                                )
+                                .liquidTouch(enabled = onAddClick != null || onItemClick != null) {
+                                    (onAddClick ?: onItemClick)?.invoke(currentItem)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (isSaved) Icons.Rounded.Check else Icons.Rounded.Add,
+                                contentDescription = if (isSaved) "In Watchlist" else "Add to Watchlist",
+                                tint = NavPlayOttColors.TextPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+
+                        // Info pill
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(NavPlayOttColors.Card.copy(alpha = 0.85f))
+                                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                                .liquidTouch(enabled = onItemClick != null) {
+                                    onItemClick?.invoke(currentItem)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = "Details",
+                                tint = NavPlayOttColors.TextPrimary,
+                                modifier = Modifier.size(19.dp),
+                            )
                         }
                     }
 
-                    // Subtle indicator pills below card deck
                     if (items.size > 1) {
-                        Spacer(modifier = Modifier.height(10.dp))
                         val visibleDots = items.size.coerceAtMost(8)
                         val activeDot = currentPage % items.size
                         Row(
+                            modifier = Modifier.padding(top = 2.dp),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -654,7 +473,7 @@ fun HomeHeroSection(
                                 val isActive = (activeDot % visibleDots) == dotIndex
                                 Box(
                                     modifier = Modifier
-                                        .liquidTouch{
+                                        .liquidTouch {
                                             coroutineScope.launch {
                                                 pagerState.animateScrollToPage(
                                                     heroPageForItem(pagerState.currentPage, dotIndex, items.size),
@@ -663,7 +482,7 @@ fun HomeHeroSection(
                                         }
                                         .clip(CircleShape)
                                         .background(
-                                            if (isActive) NavPlayOttColors.BrandCyan else Color.White.copy(alpha = 0.28f),
+                                            if (isActive) NavPlayOttColors.BrandBlue else Color.White.copy(alpha = 0.28f),
                                         )
                                         .width(if (isActive) 18.dp else 5.dp)
                                         .height(4.dp),

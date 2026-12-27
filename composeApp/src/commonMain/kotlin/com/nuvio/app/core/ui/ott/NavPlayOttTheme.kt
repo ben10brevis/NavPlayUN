@@ -19,28 +19,28 @@ import kotlinx.serialization.encoding.Encoder
  * with authentic NavPlay electric sapphire / periwinkle-violet / cyan branding.
  */
 object NavPlayOttColors {
-    val Background = Color(0xFF08090D)
-    val BackgroundSecondary = Color(0xFF101116)
-    val NavBarBackground = Color(0xFF0B0D13)
-    val Card = Color(0xFF171920)
-    val Elevated = Color(0xFF20232C)
-    val Divider = Color(0xFF1E222E)
+    val Background = Color(0xFF09090B)
+    val BackgroundSecondary = Color(0xFF111113)
+    val NavBarBackground = Color(0xFF111113)
+    val Card = Color(0xFF18181B)
+    val Elevated = Color(0xFF27272A)
+    val Divider = Color(0xFF27272A)
     val BorderSubtle = Color(0x14FFFFFF) // ~8% white
     val BorderStrong = Color(0x28FFFFFF) // ~16% white
-    val ChipInactiveBg = Color(0xFF14161D)
-    val ChipActiveBg = Color(0xFF202430)
+    val ChipInactiveBg = Color(0xFF18181B)
+    val ChipActiveBg = Color(0xFF27272A)
     val ChipActiveBorder = Color(0xCCFFFFFF)
 
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFA6A8B2)
-    val TextMuted = Color(0xFF777B87)
+    val TextPrimary = Color(0xFFFAFAFA)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val TextMuted = Color(0xFF71717A)
 
-    // Authentic NavPlay Brand Colors (from app_icon_original.png & wordmark)
-    val BrandBlue = Color(0xFF2B7FFF)
-    val BrandCyan = Color(0xFF38BDF8)
-    val BrandViolet = Color(0xFF6B5BFF)
-    val BrandIndigo = Color(0xFF4F46E5)
-    val CosmicTop = Color(0xFF0B1435)
+    // CinemaOS Blackish Zinc Accents
+    val BrandBlue = Color(0xFFFAFAFA)
+    val BrandCyan = Color(0xFFE4E4E7)
+    val BrandViolet = Color(0xFFD4D4D8)
+    val BrandIndigo = Color(0xFFA1A1AA)
+    val CosmicTop = Color(0xFF18181B)
 
     // Semantic Status Colors
     val LiveRed = Color(0xFFE5283B)
@@ -57,8 +57,8 @@ object NavPlayOttColors {
     val CosmicHeaderWash: Brush
         get() = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFF111C42),
-                0.35f to Color(0xFF0C1023),
+                0.0f to Color(0xFF18181B),
+                0.35f to Color(0xFF111113),
                 0.78f to Background,
                 1.0f to Background,
             ),
@@ -144,7 +144,7 @@ data class OttThemeTokens(
             surfaceNav = NavPlayOttColors.NavBarBackground,
             accent = NavPlayOttColors.BrandBlue,
             accentSecondary = NavPlayOttColors.BrandCyan,
-            onAccent = Color.White,
+            onAccent = Color(0xFF09090B),
             textPrimary = NavPlayOttColors.TextPrimary,
             textSecondary = NavPlayOttColors.TextSecondary,
             textMuted = NavPlayOttColors.TextMuted,
@@ -155,7 +155,7 @@ data class OttThemeTokens(
             buttonCornerRadius = 12.dp,
             showTopCategoryBar = true,
             preferLandscapeFeatured = false,
-            playerOverlayTint = Color(0xFF08090D).copy(alpha = 0.78f),
+            playerOverlayTint = Color(0xFF09090B).copy(alpha = 0.80f),
             playerScrubberColor = NavPlayOttColors.BrandBlue,
         )
 

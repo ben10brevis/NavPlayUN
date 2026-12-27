@@ -58,8 +58,8 @@ object LiquidTokens {
         val LensRimMintBottom = Color(0x4D6EFFBE)   // rgba(110,255,190,0.30)
         val LensTopGloss = Color(0x33FFFFFF)        // rgba(255,255,255,0.20)
 
-        /** Standard dark glass card surface tint. */
-        val DarkGlassSurface = Color(0xFF0C1018)
+        /** Standard dark glass card surface tint (CinemaOS Blackish). */
+        val DarkGlassSurface = Color(0xFF09090B)
         val DarkGlassFill = Color(0x17FFFFFF)       // rgba(255,255,255,0.09)
         val DarkGlassRim = Color(0x2EFFFFFF)        // rgba(255,255,255,0.18)
         val DarkGlassInnerHighlight = Color(0x59FFFFFF) // rgba(255,255,255,0.35)

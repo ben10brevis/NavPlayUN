@@ -69,7 +69,7 @@ fun NuvioModalBottomSheet(
         val glassStyle = com.nuvio.app.core.ui.glass.LocalGlassStyle.current
         val sheetBg = when {
             !glassStyle.enabled -> if (isDark) com.nuvio.app.core.ui.ott.NavPlayOttColors.BackgroundSecondary else containerColor
-            isDark -> Color(0xFF0C1018).copy(alpha = (0.76f + (1f - glassStyle.transparency) * 0.20f).coerceIn(0.68f, 0.94f))
+            isDark -> Color(0xFF09090B).copy(alpha = (0.78f + (1f - glassStyle.transparency) * 0.18f).coerceIn(0.70f, 0.94f))
             else -> containerColor.copy(alpha = 0.88f)
         }
         val rimBrush = Brush.linearGradient(
